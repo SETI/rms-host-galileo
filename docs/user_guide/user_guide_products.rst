@@ -72,7 +72,8 @@ trims the array and the field of view, so that the two always have the same size
 ``window`` subfield gives the clipped window, while ``CUT_OUT_WINDOW`` in the metadata
 keeps the numbers that the label gives. A summed image with the window
 ``1, 1, 800, 800`` thus gives its whole image of 400 by 400 pixels, and its ``window``
-is ``[0, 0, 400, 400]``.
+is ``[0, 0, 400, 400]``. A window that lies wholly outside the format's field of view
+leaves no image, and the read raises an error.
 
 An image without a cutout window has a ``window`` that covers the whole image,
 ``[0, 0, 800, 800]``, or ``[0, 0, 400, 400]`` in a summed format. That is the case when

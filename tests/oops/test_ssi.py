@@ -479,6 +479,16 @@ def test_snapshot_clips_a_window_past_the_fov(telemetry_format: str,
     assert tuple(np.asarray(obs.fov.uv_shape.vals)) == (s1 - s0, l1 - l0)
 
 
+@pytest.mark.parametrize('full_fov', [False, True])
+def test_snapshot_refuses_a_window_outside_the_fov(full_fov: bool) -> None:
+    with pytest.raises(oops.host.HostFormatError,
+                       match=r'cutout window \[402, 1, 10, 10\] .*lies outside the '
+                             r'400x400 field of view'):
+        make_snapshot(label_dict(TELEMETRY_FORMAT_ID='HIS',
+                                 CUT_OUT_WINDOW=[402, 1, 10, 10]),
+                      data=image_array(), full_fov=full_fov)
+
+
 @pytest.mark.parametrize(('label_target', 'target'), [
     ('BLACK_SKY', 'NONE'), ('BLACK SKY', 'NONE'), ('NON_SCIENCE', 'NONE'),
     ('NON SCIENCE', 'NONE'), ('STAR', 'NONE'), ('J RINGS', 'JUPITER_RING_PLANE'),

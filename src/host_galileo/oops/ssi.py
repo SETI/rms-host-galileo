@@ -832,6 +832,10 @@ class GalileoSSI(oops.Host):
 
         Returns:
             Snapshot: The observation.
+
+        Raises:
+            oops.host.HostFormatError: If the cutout window lies wholly outside the FOV
+                of the telemetry format, so that no image is left.
         """
 
         if inputs.tmid is None:
@@ -859,7 +863,13 @@ class GalileoSSI(oops.Host):
             window = [0, 0, lines, samples]
         else:
             (l0, s0, l1, s1) = inputs.window
-            window = [max(l0, 0), max(s0, 0), min(l1, lines), min(s1, samples)]
+            window = [min(max(l0, 0), lines), min(max(s0, 0), samples),
+                      min(l1, lines), min(s1, samples)]
+            if window[0] >= window[2] or window[1] >= window[3]:
+                raise oops.host.HostFormatError(
+                    f'Galileo SSI cutout window {dict_.get("CUT_OUT_WINDOW")} of image '
+                    f'{dict_.get("IMAGE_ID")} lies outside the {lines}x{samples} field '
+                    'of view of its telemetry format')
             if not full_fov:
                 (l0, s0, l1, s1) = window
                 default_fov = oops.fov.SliceFOV(default_fov, (s0, l0),

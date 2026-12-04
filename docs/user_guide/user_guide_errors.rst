@@ -26,9 +26,11 @@ Reading an image file
     The array does not have the lines and samples that the label's ``IMAGE`` object
     gives, or the metadata cannot be used: no label read gives the exposure duration,
     the telemetry format, or a time, which is ``IMAGE_TIME`` or else the spacecraft
-    clock count and the frame duration; the telemetry format is not one of SSI's; or
+    clock count and the frame duration; the telemetry format is not one of SSI's;
     the time must come from the clock count and the frame duration is not one of
-    SSI's. The message names the label, or the image file if no label was read.
+    SSI's; or the cutout window lies wholly outside the field of view of its telemetry
+    format. The message names the label, or the image file if no label was read, except
+    for a cutout window, whose message names the image by its ``IMAGE_ID``.
 
 :exc:`~oops.host.WrongHostError`
     The label or the VICAR file, given as a path or as its parsed content, is not that
