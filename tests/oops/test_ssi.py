@@ -164,6 +164,21 @@ def test_detect_in_vicar(label: dict[str, str], expected: bool) -> None:
 def test_detect_in_index(label: dict[str, Any], expected: bool) -> None:
     assert GalileoSSI._detect_in_index(label) is expected
 
+
+@pytest.mark.parametrize(('detector', 'label'), [
+    ('_detect_in_pds3', {'SPACECRAFT_NAME': {'AAA', 'BBB'},
+                         'INSTRUMENT_NAME': 'SOLID STATE IMAGING SYSTEM'}),
+    ('_detect_in_pds3', {'SPACECRAFT_NAME': 'GALILEO ORBITER',
+                         'INSTRUMENT_NAME': {'AAA', 'BBB'}}),
+    ('_detect_in_index', {'INSTRUMENT_HOST_NAME': {'AAA', 'BBB'},
+                          'INSTRUMENT_ID': 'SSI'}),
+], ids=['pds3-spacecraft', 'pds3-instrument', 'index-host'])
+def test_a_detector_declines_a_label_that_gives_a_set(detector: str,
+                                                      label: dict[str, Any]) -> None:
+    """Another mission's label may give a set where this host expects a string."""
+
+    assert getattr(GalileoSSI, detector)(label) is False
+
 ##########################################################################################
 # initialize(), FOVs and frames
 ##########################################################################################

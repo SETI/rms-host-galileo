@@ -1008,10 +1008,13 @@ class GalileoSSI(oops.Host):
     def _detect_in_pds3(label):
         """True if the given parsed PDS3 label describes this host's data."""
 
-        # Labels spell the INSTRUMENT_NAME as "SOLID STATE IMAGING SYSTEM" or
-        # "SOLID_STATE_IMAGING"
-        return (label.get('SPACECRAFT_NAME', '').startswith('GALILEO')
-                and label.get('INSTRUMENT_NAME', '').startswith('SOLID'))
+        # Every registered host sees every label, and another mission's label may give a
+        # set of names. Labels spell the INSTRUMENT_NAME as "SOLID STATE IMAGING SYSTEM"
+        # or "SOLID_STATE_IMAGING".
+        spacecraft = label.get('SPACECRAFT_NAME', '')
+        instrument = label.get('INSTRUMENT_NAME', '')
+        return (isinstance(spacecraft, str) and spacecraft.startswith('GALILEO')
+                and isinstance(instrument, str) and instrument.startswith('SOLID'))
 
     @staticmethod
     def _detect_in_vicar(label):
@@ -1027,7 +1030,10 @@ class GalileoSSI(oops.Host):
         its top level, so the rows are never needed.
         """
 
-        return (label.get('INSTRUMENT_HOST_NAME', '').startswith('GALILEO')
+        # Every registered host sees every label, and another mission's label may give a
+        # set of names
+        host = label.get('INSTRUMENT_HOST_NAME', '')
+        return (isinstance(host, str) and host.startswith('GALILEO')
                 and label.get('INSTRUMENT_ID', '') == 'SSI')
 
     ######################################################################################
