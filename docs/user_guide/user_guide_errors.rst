@@ -31,7 +31,8 @@ Reading an image file
     SSI's. The message names the label, or the image file if no label was read.
 
 :exc:`~oops.host.WrongHostError`
-    The label or the VICAR file is not that of a Galileo SSI image.
+    The label or the VICAR file, given as a path or as its parsed content, is not that
+    of a Galileo SSI image. The message names the file.
 
 :exc:`FileNotFoundError`
     The file does not exist, or the image file that a PDS3 label names does not exist,

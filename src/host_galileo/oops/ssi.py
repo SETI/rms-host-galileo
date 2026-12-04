@@ -302,8 +302,9 @@ class GalileoSSI(oops.Host):
                 must come from the spacecraft clock count and FRAME_DURATION is not one
                 of the SSI frame durations. The message names the label, or the image
                 file if no label was read.
-            oops.host.WrongHostError: If the PDS3 label or VICAR image file is not that of
-                a Galileo SSI image.
+            oops.host.WrongHostError: If the PDS3 label or VICAR image file, given as a
+                path or as its parsed content, is not that of a Galileo SSI image. The
+                message names the file.
             FileNotFoundError: If a file does not exist, including the image file that
                 the PDS3 label names, unless `astrometry` is True.
             OSError: If a file cannot be read.
@@ -367,19 +368,28 @@ class GalileoSSI(oops.Host):
                 has more than one band.
             oops.host.HostFormatError: If the array does not have the dimensions that the
                 PDS3 label gives it, or if the metadata cannot be interpreted.
-            oops.host.WrongHostError: If a file is not that of a Galileo SSI image.
+            oops.host.WrongHostError: If a file or the parsed content given is not that
+                of a Galileo SSI image.
             OSError: If a file does not exist or cannot be read.
         """
 
+        # Parsed content gets the same detector as a file of its kind
         label = None
         header = None
         image = None
         if isinstance(fileinfo, Pds3Label):
+            if not GalileoSSI._detect_in_pds3(fileinfo):
+                raise oops.Host._no_host_error([GalileoSSI], 'PDS3 label',
+                                               fileinfo.filepath)
             label = fileinfo
-        elif isinstance(fileinfo, VicarLabel):
-            header = fileinfo
-        elif isinstance(fileinfo, VicarImage):
-            image = fileinfo
+        elif isinstance(fileinfo, (VicarLabel, VicarImage)):
+            if not GalileoSSI._detect_in_vicar(fileinfo):
+                raise oops.Host._no_host_error([GalileoSSI], 'VICAR file',
+                                               fileinfo.filepath)
+            if isinstance(fileinfo, VicarLabel):
+                header = fileinfo
+            else:
+                image = fileinfo
         elif FCPath(fileinfo).suffix.lower() == '.lbl':
             label = GalileoSSI._read_label(FCPath(fileinfo), pds3_options)
         else:

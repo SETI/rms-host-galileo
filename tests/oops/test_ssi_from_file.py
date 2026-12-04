@@ -5,6 +5,7 @@
 path subfields, and the errors for a label or image file it cannot read."""
 
 import pathlib
+import re
 from typing import Any
 
 import numpy as np
@@ -399,6 +400,23 @@ def test_image_file_of_another_host(tmp_path: pathlib.Path) -> None:
     path = write_vicar_image(tmp_path, MISSION='CASSINI')
     with pytest.raises(oops.host.WrongHostError, match='not a Galileo SSI VICAR file'):
         GalileoSSI.from_file(path)
+
+
+def test_parsed_label_of_another_host(tmp_path: pathlib.Path) -> None:
+    path = write_product(tmp_path, SPACECRAFT_NAME='CASSINI ORBITER')
+    label = Pds3Label(path, method='strict', sources=True)
+    with pytest.raises(oops.host.WrongHostError,
+                       match=f'^not a Galileo SSI PDS3 label: {re.escape(str(path))}$'):
+        GalileoSSI.from_file(label)
+
+
+@pytest.mark.parametrize('kind', [vicar.VicarImage, vicar.VicarLabel])
+def test_parsed_vicar_content_of_another_host(tmp_path: pathlib.Path,
+                                              kind: type[vicar.VicarLabel]) -> None:
+    path = write_vicar_image(tmp_path, MISSION='CASSINI')
+    with pytest.raises(oops.host.WrongHostError,
+                       match=f'^not a Galileo SSI VICAR file: {re.escape(str(path))}$'):
+        GalileoSSI.from_file(kind(path, strict=False))
 
 
 def test_label_syntax_error(tmp_path: pathlib.Path) -> None:
