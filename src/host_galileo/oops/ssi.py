@@ -197,7 +197,8 @@ class GalileoSSI(oops.Host):
                 returned, 800x800 or, for the summed formats AI8 and HIS, 400x400, and the
                 `window` subfield gives the bounds of the cutout window; otherwise, the
                 image is trimmed to the cutout window and the FOV is a SliceFOV of that
-                window.
+                window. Either way, a cutout window that runs past the format's FOV is
+                first clipped to it, so the FOV and the array have the same shape.
             return_all_planets (bool, optional): Include kernels for all planets, not just
                 the target of the mission phase.
             pds3_options (dict[str, Any], optional): Any keyword arguments and their
@@ -269,9 +270,9 @@ class GalileoSSI(oops.Host):
             - `host` ("Galileo"), `instrument` ("SSI"), `time_from_sclk` (True if no
               IMAGE_TIME was read, so that the time comes from the spacecraft clock
               count), `window` (the cutout window as zero-based line and sample limits
-              ``[l0, s0, l1, s1]``, or the full image, 800x800 or 400x400 for a summed
-              format, if there is none), and
-              `full_fov`.
+              ``[l0, s0, l1, s1]``, clipped to the format's FOV, or the full image,
+              800x800 or 400x400 for a summed format, if there is none), and `full_fov`.
+              CUT_OUT_WINDOW in `dict` keeps the window as the label gives it.
             - `filter` (FILTER_NAME), `label_target` (TARGET_NAME), `observation_id`
               (OBSERVATION_ID), and `spacecraft_clock_start_count`
               (SPACECRAFT_CLOCK_START_COUNT), each only if `dict` gives the item.
@@ -588,7 +589,8 @@ class GalileoSSI(oops.Host):
                 values, or falls in a range defined by a tuple of two values, bounds
                 included, are yielded.
             full_fov (bool, optional): If True, each field of view covers the full image
-                rather than the cutout window.
+                rather than the cutout window. A cutout window that runs past the
+                format's FOV is clipped to it, as described for :meth:`from_file`.
             return_all_planets (bool, optional): Include kernels for all planets, not just
                 the target of the mission phase.
             select (int | slice | str | tuple[int | slice | str, ...], optional): A
@@ -809,7 +811,8 @@ class GalileoSSI(oops.Host):
                 `data` subfield. It is cut to the FOV of the telemetry format, 400x400
                 for a summed format.
             full_fov (bool): True to keep the format's full FOV and image; False to trim
-                both to the cutout window.
+                both to the cutout window. The window is first clipped to the format's
+                FOV, and the `window` subfield gives the clipped window.
             return_all_planets (bool): Include kernels for all planets, not just the
                 target of the mission phase.
             overrides (dict[str, Any]): The values of the standard overrides, `target`,
@@ -839,11 +842,14 @@ class GalileoSSI(oops.Host):
         if data is not None:
             data = data[:lines, :samples]
 
-        # Trim the FOV and data array to the cutout window if necessary
+        # Trim the FOV and data array to the cutout window if necessary. Some labels give
+        # a window that runs past the format's FOV, such as 1, 1, 800, 800 for a summed
+        # image, so the window is clipped to the FOV first; the metadata keep it as given.
         if inputs.window is None:
             window = [0, 0, lines, samples]
         else:
-            window = inputs.window
+            (l0, s0, l1, s1) = inputs.window
+            window = [max(l0, 0), max(s0, 0), min(l1, lines), min(s1, samples)]
             if not full_fov:
                 (l0, s0, l1, s1) = window
                 default_fov = oops.fov.SliceFOV(default_fov, (s0, l0),

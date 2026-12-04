@@ -65,6 +65,15 @@ to but not including ``s1``, so that ``data[l0:l1, s0:s1]`` of the whole image i
 window. For example, the window ``2, 1, 399, 392`` of the summed image C0349632100R
 becomes ``[1, 0, 400, 392]``, and its trimmed image has 399 lines and 392 samples.
 
+Some labels give a cutout window that runs past the format's field of view, such as
+``1, 1, 800, 800`` for a summed image. The host clips the window to the format's field
+of view, 400 by 400 pixels for a summed format and 800 by 800 for any other, before it
+trims the array and the field of view, so that the two always have the same size. The
+``window`` subfield gives the clipped window, while ``CUT_OUT_WINDOW`` in the metadata
+keeps the numbers that the label gives. A summed image with the window
+``1, 1, 800, 800`` thus gives its whole image of 400 by 400 pixels, and its ``window``
+is ``[0, 0, 400, 400]``.
+
 An image without a cutout window has a ``window`` that covers the whole image,
 ``[0, 0, 800, 800]``, or ``[0, 0, 400, 400]`` in a summed format. That is the case when
 no label read gives ``CUT_OUT_WINDOW``, and when an index row gives it as

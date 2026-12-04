@@ -463,6 +463,22 @@ def test_snapshot_full_fov_gives_the_summed_image() -> None:
     assert np.array_equal(obs.data, image_array()[:SUMMED_PIXELS, :SUMMED_PIXELS])
 
 
+@pytest.mark.parametrize(('telemetry_format', 'cut_out_window', 'window'), [
+    ('HIS', [2, 1, 411, 392], [1, 0, 400, 392]),
+    ('HMA', [1, 1, 801, 784], [0, 0, 800, 784]),
+], ids=['summed-past-the-last-line', 'full-past-the-last-line'])
+def test_snapshot_clips_a_window_past_the_fov(telemetry_format: str,
+                                              cut_out_window: list[int],
+                                              window: list[int]) -> None:
+    obs = make_snapshot(label_dict(TELEMETRY_FORMAT_ID=telemetry_format,
+                                   CUT_OUT_WINDOW=cut_out_window),
+                        data=image_array())
+    (l0, s0, l1, s1) = window
+    assert obs.window == window
+    assert np.array_equal(obs.data, image_array()[l0:l1, s0:s1])
+    assert tuple(np.asarray(obs.fov.uv_shape.vals)) == (s1 - s0, l1 - l0)
+
+
 @pytest.mark.parametrize(('label_target', 'target'), [
     ('BLACK_SKY', 'NONE'), ('BLACK SKY', 'NONE'), ('NON_SCIENCE', 'NONE'),
     ('NON SCIENCE', 'NONE'), ('STAR', 'NONE'), ('J RINGS', 'JUPITER_RING_PLANE'),

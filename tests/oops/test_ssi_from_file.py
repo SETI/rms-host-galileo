@@ -88,6 +88,16 @@ def test_full_fov_gives_the_full_array_of_a_full_format(tmp_path: pathlib.Path) 
     assert np.array_equal(obs.data, image_array())
 
 
+def test_summed_window_past_the_fov_gives_the_whole_image(tmp_path: pathlib.Path) -> None:
+    path = write_product(tmp_path, CUT_OUT_WINDOW=[1, 1, 800, 800],
+                         header={'CUT_OUT_WINDOW': None})
+    obs = GalileoSSI.from_file(path)
+    assert np.array_equal(obs.data, image_array()[:SUMMED_PIXELS, :SUMMED_PIXELS])
+    assert tuple(np.asarray(obs.fov.uv_shape.vals)) == (SUMMED_PIXELS, SUMMED_PIXELS)
+    assert obs.window == [0, 0, SUMMED_PIXELS, SUMMED_PIXELS]
+    assert obs.dict['CUT_OUT_WINDOW'] == [1, 1, 800, 800]
+
+
 @pytest.mark.parametrize('full_fov', [True, False])
 def test_summed_image_without_a_window(tmp_path: pathlib.Path, full_fov: bool) -> None:
     path = write_product(tmp_path, CUT_OUT_WINDOW=None, header={'CUT_OUT_WINDOW': None})

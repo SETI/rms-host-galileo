@@ -100,7 +100,8 @@ row's values as the tables give them, with no check:
   the spacecraft clock count gives (see :doc:`user_guide_geometry`). A row whose
   exposure is zero gives a Snapshot whose exposure is zero.
 - The field of view is that of ``TELEMETRY_FORMAT_ID``, trimmed to ``CUT_OUT_WINDOW``
-  unless ``full_fov`` is True. A ``CUT_OUT_WINDOW`` of ``-1, -1, -1, -1`` means that the
+  unless ``full_fov`` is True, after the window is clipped to the format's field of
+  view as for an image. A ``CUT_OUT_WINDOW`` of ``-1, -1, -1, -1`` means that the
   image has no cutout window (see :doc:`user_guide_products`).
 - The target comes from ``TARGET_NAME`` as for an image (see
   :doc:`user_guide_geometry`).
