@@ -11,7 +11,7 @@ Welcome to the Documentation for rms-host-galileo!
    :maxdepth: 2
    :caption: User Guide:
 
-   user_guide
+   user_guide/user_guide
 
 .. toctree::
    :maxdepth: 2

@@ -3,8 +3,8 @@
 ##########################################################################################
 """The Galileo SSI host, which makes a Snapshot from each Solid State Imaging image.
 
-The :doc:`user guide </user_guide>` describes the files it reads, how it merges the two
-labels of each product, and the errors it raises.
+The :doc:`user guide </user_guide/user_guide>` describes the products it reads, how it
+merges the two labels of each product, and the errors it raises.
 """
 
 import collections

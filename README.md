@@ -30,29 +30,47 @@
 
 `rms-host-galileo` is the Galileo mission host for
 [OOPS](https://github.com/SETI/rms-oops), the Object-Oriented Python SPICE toolkit for
-observation geometry. It turns Galileo Solid State Imaging (SSI) images into OOPS
-`Snapshot` objects, with the frame, field of view, timing, target, and light source that
-each image requires. It is a product of the
-[PDS Ring-Moon Systems Node](https://pds-rings.seti.org).
+observation geometry. It reads images from the Solid State Imaging (SSI) camera of
+Galileo, as the Planetary Data System (PDS) archives them, and turns each one into an
+OOPS `Snapshot`: the image array, together with the time, field of view, pointing,
+target, and light source that OOPS needs to compute the image's geometry. It is a
+product of the [PDS Ring-Moon Systems Node](https://pds-rings.seti.org).
+
+# Features
+
+- **Either file of a product**: an image can be opened from its VICAR image file or from
+  its PDS3 label, and the pixels are identical either way.
+- **Metadata from both labels**: when a PDS3 label is read together with its image
+  file, the values in the label and in the VICAR header are merged under the PDS3
+  names, with one fixed choice for each value on which they disagree.
+- **The cutout window**: the image and its field of view are trimmed to the image's
+  cutout window unless `full_fov=True`, and an image in a summed telemetry format, AI8
+  or HIS, is 400 by 400 pixels.
+- **Whole volumes at once**: a metadata index and its supplemental index give one
+  `Snapshot` per image, without opening the images.
+- **A time for every image**: the exposure is centered on `IMAGE_TIME`. An image that
+  has none starts at the time given by its spacecraft clock count and the shutter delay
+  of its frame duration, which `GalileoSSI.tstart_from_sclk()` also gives on its own.
+- **Targets and stars**: a target name that OOPS does not know is replaced by the body
+  it stands for, as `J RINGS` becomes Jupiter's ring plane, or by no target, as for
+  `BLACK SKY`. An image of a star uses that star as its light source.
 
 # Installation
 
-The `host_galileo` module is available via the `rms-host-galileo` package on PyPI and can
-be installed with:
+`rms-host-galileo` needs Python 3.11 or later. Install it from PyPI with:
 
 ```sh
 pip install rms-host-galileo
 ```
 
-Geometry calculations need the Galileo SPICE kernels. The host reads a fixed set of them
-through the SPICE file cache of `spicedb`, located by the `SPICE_PATH` environment
-variable (or `$OOPS_RESOURCES/SPICE`), and the SSI instrument kernel through the kernel
-database named by `SPICE_SQLITE_DB_NAME`.
+The host also needs the Galileo SPICE kernels. The
+[setup chapter](https://rms-host-galileo.readthedocs.io/en/latest/user_guide/user_guide_setup.html)
+of the user guide describes the kernels and the environment variables that locate them.
 
-# Getting Started
+# Quick Start
 
-Importing `host_galileo.oops` registers the Galileo host with `oops.Host`, which can then
-identify and read any SSI image, from either its PDS3 label or its VICAR file:
+Importing `host_galileo.oops` registers the host with `oops.Host`, which can then open
+any SSI image, from either its PDS3 label or its VICAR file:
 
 ```python
 import oops
@@ -61,37 +79,27 @@ import host_galileo.oops
 obs = oops.Host.from_file('GO_0017/G1/GANYMEDE/C0349632100R.LBL')
 ```
 
-The host class can also be used directly. It reads a metadata index together with the
-supplemental index beside it (here `GO_0017_supplemental_index.lbl`), which must exist,
-and returns an iterator over the rows:
+The host class can also be used directly, for one image or for every image in a volume:
 
 ```python
 from host_galileo import GalileoSSI
 
 snapshot = GalileoSSI.from_file('GO_0017/G1/GANYMEDE/C0349632100R.IMG')
-for snapshot in GalileoSSI.from_index('GO_0017_index.lbl'):
-    ...
+snapshots = list(GalileoSSI.from_index('metadata/GO_0xxx/GO_0017/GO_0017_index.lbl'))
 ```
 
-# Features
+Replace each path with the location of the file in your copy of the archive, or with
+its URL. `from_index` also reads the supplemental index beside the index, here
+`GO_0017_supplemental_index.lbl`, which must exist. It returns an iterator, which builds
+each image's Snapshot when the loop reaches it; `list()` builds them all at once.
 
-- `GalileoSSI.from_file()` makes a `Snapshot` from an SSI image, given either its PDS3
-  label or its VICAR image file. Given the image file, only that file is read; given the
-  label, the image file is read as well, unless `astrometry=True`. The metadata of both
-  labels are merged into one dictionary, with each item taken from one fixed label.
-- The image and field of view are trimmed to the cutout window unless `full_fov=True`.
-- `GalileoSSI.from_index()` yields one `Snapshot` for each row of a metadata index,
-  including rows with a zero exposure. It merges in the columns of the supplemental
-  index, whose rows it pairs with the index's by position.
-- The exposure is centered on IMAGE_TIME. When there is none, the start comes from the
-  spacecraft clock count and the shutter delay for the frame duration, which
-  `GalileoSSI.tstart_from_sclk()` also gives on its own.
-- A target named in the label is repaired where the label is known to be wrong, and an
-  image of a star uses that star as its light source.
+# Documentation
 
-Details are available in the
-[user guide](https://rms-host-galileo.readthedocs.io/en/latest/user_guide.html) and the
-[module documentation](https://rms-host-galileo.readthedocs.io/en/latest/module.html).
+The [documentation](https://rms-host-galileo.readthedocs.io) holds the
+[user guide](https://rms-host-galileo.readthedocs.io/en/latest/user_guide/user_guide.html)
+and the [API reference](https://rms-host-galileo.readthedocs.io/en/latest/module.html).
+To build it locally, run `make html` in the `docs` directory after installing the
+package with its `docs` extra.
 
 # Contributing
 
