@@ -658,6 +658,10 @@ class GalileoSSI(oops.Host):
                 if a table file does not exist or cannot be read.
         """
 
+        # The keyword `filter` shadows the built-in on purpose: it is the public
+        # keyword of from_index in oops and in every host, and the built-in is not
+        # used here.
+
         if supplement is None:
             raise oops.host.HostIndexError(f'Galileo SSI index needs its supplemental '
                                            f'index: {filepath}')
