@@ -39,7 +39,9 @@ product of the [PDS Ring-Moon Systems Node](https://pds-rings.seti.org).
 # Features
 
 - **Either file of a product**: an image can be opened from its VICAR image file or from
-  its PDS3 label, and the pixels are identical either way.
+  its PDS3 label, and its pixels are read from the VICAR file either way. The array is
+  trimmed to the cutout window of the file opened, the label's or the header's, so the
+  two can differ in size where those windows differ.
 - **Metadata from both labels**: when a PDS3 label is read together with its image
   file, the values in the label and in the VICAR header are merged under the PDS3
   names, with one fixed choice for each value on which they disagree.

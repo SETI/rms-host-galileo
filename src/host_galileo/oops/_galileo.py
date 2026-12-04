@@ -2,6 +2,7 @@
 # host_galileo/oops/_galileo.py
 ##########################################################################################
 
+import numbers
 import re
 
 import numpy as np
@@ -192,9 +193,12 @@ class _Galileo:
         # Make sure the leap seconds have been loaded
         oops.spice.load_leap_seconds()
 
-        # The spacecraft path is relative to Jupiter, so Jupiter is always defined
-        if planets:
-            planets = [planets] if isinstance(planets, int) else list(planets)
+        # The spacecraft path is relative to Jupiter, so Jupiter is always defined. Only
+        # None and 0 mean all planets; an empty list selects none, so it gets 5 too.
+        if planets is not None and not (isinstance(planets, numbers.Integral)
+                                        and planets == 0):
+            planets = ([planets] if isinstance(planets, numbers.Integral)
+                       else list(planets))
             if 5 not in planets:
                 planets = [*planets, 5]
 

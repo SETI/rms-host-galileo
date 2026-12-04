@@ -52,7 +52,9 @@ def test_initialize_defines_the_solar_system_and_spacecraft(
 
 @pytest.mark.parametrize(('planets', 'passed'), [
     ([6, 7], [6, 7, 5]), (6, [6, 5]), ([5, 6], [5, 6]), (None, None), (0, 0),
-], ids=['list-without-jupiter', 'one-planet', 'list-with-jupiter', 'none', 'zero'])
+    ([], [5]), (np.int64(6), [6, 5]),
+], ids=['list-without-jupiter', 'one-planet', 'list-with-jupiter', 'none', 'zero',
+        'empty-list', 'numpy-integer'])
 def test_initialize_always_defines_jupiter(fake_spice: FakeSpice, planets: Any,
                                            passed: Any) -> None:
     _Galileo.initialize(planets=planets)
