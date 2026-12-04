@@ -405,8 +405,9 @@ def test_image_file_of_another_host(tmp_path: pathlib.Path) -> None:
 def test_parsed_label_of_another_host(tmp_path: pathlib.Path) -> None:
     path = write_product(tmp_path, SPACECRAFT_NAME='CASSINI ORBITER')
     label = Pds3Label(path, method='strict', sources=True)
-    with pytest.raises(oops.host.WrongHostError,
-                       match=f'^not a Galileo SSI PDS3 label: {re.escape(str(path))}$'):
+    # The message gives the parsed object's own path, whose form depends on the platform
+    message = f'^not a Galileo SSI PDS3 label: {re.escape(str(label.filepath))}$'
+    with pytest.raises(oops.host.WrongHostError, match=message):
         GalileoSSI.from_file(label)
 
 
@@ -414,9 +415,10 @@ def test_parsed_label_of_another_host(tmp_path: pathlib.Path) -> None:
 def test_parsed_vicar_content_of_another_host(tmp_path: pathlib.Path,
                                               kind: type[vicar.VicarLabel]) -> None:
     path = write_vicar_image(tmp_path, MISSION='CASSINI')
-    with pytest.raises(oops.host.WrongHostError,
-                       match=f'^not a Galileo SSI VICAR file: {re.escape(str(path))}$'):
-        GalileoSSI.from_file(kind(path, strict=False))
+    parsed = kind(path, strict=False)
+    message = f'^not a Galileo SSI VICAR file: {re.escape(str(parsed.filepath))}$'
+    with pytest.raises(oops.host.WrongHostError, match=message):
+        GalileoSSI.from_file(parsed)
 
 
 def test_label_syntax_error(tmp_path: pathlib.Path) -> None:
