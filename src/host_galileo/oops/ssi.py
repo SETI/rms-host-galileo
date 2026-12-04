@@ -274,9 +274,10 @@ class GalileoSSI(oops.Host):
 
         Raises:
             TypeError: If a keyword argument is not one of those listed.
-            oops.host.PdsHostError: If the PDS3 label cannot be parsed with
-                `pds3_options`, including a value that the parser cannot convert, or if
-                it has no IMAGE pointer. The message names the label.
+            oops.host.PdsHostError: If the PDS3 label uses invalid PDS3 syntax, or if it
+                has no IMAGE pointer. The message names the label.
+            oops.OopsValueError: If `pds3_options` holds an invalid option, or the parser
+                cannot convert a value in the label.
             oops.host.VicarHostError: If the VICAR image file cannot be read, including
                 one shorter than its header says, or if its array has more than one band.
                 The message names the file.
@@ -345,8 +346,10 @@ class GalileoSSI(oops.Host):
             _Product: What the files give.
 
         Raises:
-            oops.host.PdsHostError: If the PDS3 label cannot be parsed or has no IMAGE
-                pointer.
+            oops.host.PdsHostError: If the PDS3 label uses invalid PDS3 syntax or has no
+                IMAGE pointer.
+            oops.OopsValueError: If `pds3_options` holds an invalid option, or the parser
+                cannot convert a value in the label.
             oops.host.VicarHostError: If the VICAR image file cannot be read or its array
                 has more than one band.
             oops.host.HostFormatError: If the array does not have the dimensions that the
@@ -436,18 +439,15 @@ class GalileoSSI(oops.Host):
             Pds3Label: The label.
 
         Raises:
-            oops.host.PdsHostError: If the label cannot be parsed, including a value that
-                the parser cannot convert.
+            oops.host.PdsHostError: If the label uses invalid PDS3 syntax.
+            oops.OopsValueError: If `pds3_options` holds an invalid option, or the parser
+                cannot convert a value in the label.
             oops.host.WrongHostError: If the label is not that of a Galileo SSI image.
             OSError: If the label does not exist or cannot be read.
         """
 
         options = GalileoSSI._pds3_options(pds3_options)
-        try:
-            return GalileoSSI._read_fileinfo(filepath, formats='P', pds3_options=options)
-        except oops.OopsValueError as err:
-            raise oops.host.PdsHostError(f'cannot parse the PDS3 label {filepath}: '
-                                         f'{err}') from err
+        return GalileoSSI._read_fileinfo(filepath, formats='P', pds3_options=options)
 
     @staticmethod
     def _image_path(label_dict, label_path, *, find):
@@ -966,6 +966,8 @@ class GalileoSSI(oops.Host):
             KeyError: If SPACECRAFT_CLOCK_START_COUNT or FRAME_DURATION is missing.
             oops.host.HostFormatError: If FRAME_DURATION is not one of the SSI frame
                 durations.
+            oops.OopsValueError: If the first field of the clock count is not an
+                unsigned integer.
         """
 
         count = dict_['SPACECRAFT_CLOCK_START_COUNT']
@@ -976,7 +978,11 @@ class GalileoSSI(oops.Host):
                                             f'{frame_duration}')
 
         delay = _SHUTTER_DELAY[nominal]
-        phase1 = int(_SCLK_SEPARATORS.split(count.strip())[0]) < _PHASE2_FIRST_RIM
+        try:
+            phase1 = int(_SCLK_SEPARATORS.split(count.strip())[0]) < _PHASE2_FIRST_RIM
+        except ValueError as err:
+            raise oops.OopsValueError('invalid Galileo spacecraft clock count: '
+                                      f'{count!r}') from err
         if dict_.get('EXPOSURE_TYPE', 'NORMAL') == 'EXTENDED' and phase1:
             delay -= nominal
 
@@ -1026,8 +1032,10 @@ class GalileoSSI(oops.Host):
         to this function are ignored. Importing the module loads nothing.
 
         Parameters:
-            planets (list, optional): A list of planets to pass to
-                :meth:`~oops.Body.define_solar_system`. None or 0 means all.
+            planets (list, optional): The planets to define, as for
+                :meth:`~oops.Body.define_solar_system`. None or 0 means all. Jupiter
+                (5) is always defined, because the spacecraft path is relative to it,
+                so a list without 5 gets 5 added; the list given is not changed.
             asof (str, optional): Only use SPICE kernels that existed before this date;
                 None to ignore.
             irregulars (bool, optional): True to include the irregular satellites; False

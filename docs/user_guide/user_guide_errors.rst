@@ -14,9 +14,8 @@ Reading an image file
 :meth:`~host_galileo.oops.ssi.GalileoSSI.from_file` raises:
 
 :exc:`~oops.host.PdsHostError`
-    The parser cannot read the PDS3 label, including a value that it cannot convert and
-    an option in ``pds3_options`` that it does not accept, or the label has no
-    ``^IMAGE`` pointer. The message names the label.
+    The PDS3 label uses invalid PDS3 syntax, or the label has no ``^IMAGE`` pointer. The
+    message names the label.
 
 :exc:`~oops.host.VicarHostError`
     The image file is not a valid VICAR file, which is also the error for any other
@@ -45,7 +44,9 @@ Reading an image file
     ``select`` is an index other than 0 or -1.
 
 :exc:`~oops.OopsValueError`
-    ``select`` is a name, which the one observation of an image does not have.
+    ``select`` is a name, which the one observation of an image does not have;
+    ``pds3_options`` holds an option that the parser does not accept; or the parser
+    cannot convert a value in the label.
 
 :exc:`TypeError`
     A keyword argument is not one that the method accepts.
@@ -119,6 +120,6 @@ The start time from the clock count
 :exc:`~oops.host.HostFormatError`
     ``FRAME_DURATION`` is not within 0.05 s of one of the SSI frame durations.
 
-:exc:`ValueError`
+:exc:`~oops.OopsValueError`
     The clock count has more than four fields, or a field that is not an unsigned
-    integer.
+    integer. The message names the count.

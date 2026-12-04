@@ -137,6 +137,12 @@ def test_from_index_parses_the_labels_with_the_strict_method(
     assert options == [{'method': 'strict'}]
 
 
+def test_from_index_invalid_pds3_option(tmp_path: pathlib.Path) -> None:
+    with pytest.raises(oops.OopsValueError, match='no_such_option'):
+        list(GalileoSSI.from_index(write_volume(tmp_path),
+                                   pds3_options={'no_such_option': 1}))
+
+
 def test_host_from_index_dispatches_to_ssi(tmp_path: pathlib.Path) -> None:
     snapshots = oops.Host.from_index(write_volume(tmp_path))
     assert [obs.basename for obs in snapshots] == BASENAMES

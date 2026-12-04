@@ -82,8 +82,8 @@ opening the first image. It takes three keyword arguments:
 ``planets``
     The planets to define, each with its moons: one planet number, from 1 for Mercury
     to 9 for Pluto, or a sequence of them. None, the default, and 0 define all nine.
-    The planets must include Jupiter, planet 5; a list without it raises
-    :exc:`KeyError`.
+    Jupiter, planet 5, is always defined, because the spacecraft's path is relative to
+    it. A list without Jupiter gets it added; the list you give is not changed.
 
 ``asof``
     A date, such as ``'2010-01-01'``. Only the kernels of the database that existed

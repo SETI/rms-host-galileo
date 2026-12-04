@@ -50,6 +50,21 @@ def test_initialize_defines_the_solar_system_and_spacecraft(
     assert fake_spice.leap_seconds == 1
 
 
+@pytest.mark.parametrize(('planets', 'passed'), [
+    ([6, 7], [6, 7, 5]), (6, [6, 5]), ([5, 6], [5, 6]), (None, None), (0, 0),
+], ids=['list-without-jupiter', 'one-planet', 'list-with-jupiter', 'none', 'zero'])
+def test_initialize_always_defines_jupiter(fake_spice: FakeSpice, planets: Any,
+                                           passed: Any) -> None:
+    _Galileo.initialize(planets=planets)
+    assert fake_spice.solar_system[0][1]['planets'] == passed
+
+
+def test_initialize_leaves_the_callers_planets_unchanged(fake_spice: FakeSpice) -> None:
+    planets = [6, 7]
+    _Galileo.initialize(planets=planets)
+    assert planets == [6, 7]
+
+
 def test_initialize_marks_every_month_loaded() -> None:
     _Galileo.initialize()
     assert _Galileo.CK_LOADED.all()

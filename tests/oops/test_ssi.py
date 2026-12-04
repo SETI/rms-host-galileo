@@ -276,6 +276,12 @@ def test_tstart_from_sclk_adds_the_shutter_delay(frame_duration: float,
     assert tstart == pytest.approx(tdb_from_count(SCLK_COUNT) + delay, abs=1.e-6)
 
 
+def test_tstart_from_sclk_rejects_a_count_with_a_bad_first_field() -> None:
+    row = label_dict(SPACECRAFT_CLOCK_START_COUNT='x3496321.00')
+    with pytest.raises(oops.OopsValueError, match=r"clock count: 'x3496321\.00'"):
+        GalileoSSI.tstart_from_sclk(row)
+
+
 def test_tstart_from_sclk_reads_the_spice_form() -> None:
     row = label_dict(SPACECRAFT_CLOCK_START_COUNT='03496321:00:0:0')
     assert GalileoSSI.tstart_from_sclk(row) == pytest.approx(

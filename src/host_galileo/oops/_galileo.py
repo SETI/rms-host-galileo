@@ -176,8 +176,10 @@ class _Galileo:
         After the first call, later calls to this function are ignored.
 
         Parameters:
-            planets (list, optional): A list of planets to pass to
-                :meth:`~oops.Body.define_solar_system`. None or 0 means all.
+            planets (list, optional): The planets to define, as for
+                :meth:`~oops.Body.define_solar_system`. None or 0 means all. Jupiter
+                (5) is always defined, because the spacecraft path is relative to it,
+                so a list without 5 gets 5 added; the list given is not changed.
             asof (str, optional): Only use SPICE kernels that existed before this date;
                 None to ignore.
             irregulars (bool, optional): True to include the irregular satellites; False
@@ -189,6 +191,12 @@ class _Galileo:
 
         # Make sure the leap seconds have been loaded
         oops.spice.load_leap_seconds()
+
+        # The spacecraft path is relative to Jupiter, so Jupiter is always defined
+        if planets:
+            planets = [planets] if isinstance(planets, int) else list(planets)
+            if 5 not in planets:
+                planets = [*planets, 5]
 
         # Define some important paths and frames
         Body.define_solar_system(_Galileo.START_TIME, _Galileo.STOP_TIME, asof=asof,

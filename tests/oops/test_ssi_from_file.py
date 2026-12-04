@@ -371,10 +371,15 @@ def test_label_syntax_error(tmp_path: pathlib.Path) -> None:
         GalileoSSI.from_file(path)
 
 
+def test_invalid_pds3_option(tmp_path: pathlib.Path) -> None:
+    path = write_product(tmp_path)
+    with pytest.raises(oops.OopsValueError, match='no_such_option'):
+        GalileoSSI.from_file(path, pds3_options={'no_such_option': 1})
+
+
 def test_label_value_that_cannot_be_converted(tmp_path: pathlib.Path) -> None:
     path = write_product(tmp_path, IMAGE_TIME='1996-02-30T00:00:00')
-    with pytest.raises(oops.host.PdsHostError,
-                       match=r'cannot parse the PDS3 label .*C0349632100R\.LBL: day '):
+    with pytest.raises(oops.OopsValueError, match='day '):
         GalileoSSI.from_file(path)
 
 
