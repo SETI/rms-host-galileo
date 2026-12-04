@@ -45,7 +45,9 @@ label of GO_0018 E4/EUROPA/C0374685452R describes a layout that its image file d
 have.
 
 The method also accepts a file that has already been read. A
-:class:`~pdsparser.Pds3Label` is taken as the label. A :class:`~vicar.VicarLabel`, the
+:class:`~pdsparser.Pds3Label` is taken as the label. One parsed without
+``sources=True`` is parsed again from its text with that option, for the text of its
+times. A :class:`~vicar.VicarLabel`, the
 header of an image file, is taken as the image file, which the host reads again for its
 array unless the read is for astrometry. A :class:`~vicar.VicarImage`, a whole image
 file, is used as it is, without reading the file again.
@@ -99,7 +101,10 @@ These options are particular to the Galileo host:
     Options for the PDS3 label parser. The host parses every label with the parser's
     strict method unless these options give another. Every SSI label in the archive
     parses with the strict method as it is written, while the fast method misreads the
-    ``STAR_WINDOW`` values of some labels.
+    ``STAR_WINDOW`` values of some labels. The host always parses a label with
+    ``sources=True``, because it gives each time as the text that the label writes,
+    but the ``_source`` keys that this option adds appear in the metadata only if
+    these options give ``sources=True``, as those that OOPS passes do.
 
 ``astrometry``
     True for an astrometry read, as described above.

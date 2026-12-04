@@ -4,7 +4,6 @@
 """Tests for GalileoSSI.from_file(): which files it reads, the metadata it merges, the
 path subfields, and the errors for a label or image file it cannot read."""
 
-import datetime as dt
 import pathlib
 from typing import Any
 
@@ -12,8 +11,9 @@ import numpy as np
 import oops
 import pytest
 import vicar
-from conftest import (EXPOSURE_MS, SCLK_COUNT, SUMMED_PIXELS, fake_scs2e, image_array,
-                      write_pds3_label, write_product, write_text, write_vicar_image)
+from conftest import (EXPOSURE_MS, IMAGE_TIME, SCLK_COUNT, SUMMED_PIXELS, fake_scs2e,
+                      image_array, write_pds3_label, write_product, write_text,
+                      write_vicar_image)
 from pdsparser import Pds3Label
 
 from host_galileo.oops.ssi import GalileoSSI
@@ -157,8 +157,13 @@ def test_vicar_header_given_for_astrometry(tmp_path: pathlib.Path) -> None:
 
 
 def test_parsed_label_given(tmp_path: pathlib.Path) -> None:
-    label = Pds3Label(write_product(tmp_path), method='strict')
+    label = Pds3Label(write_product(tmp_path), method='strict', sources=True)
     assert np.array_equal(GalileoSSI.from_file(label).data, TRIMMED)
+
+
+def test_parsed_label_without_sources(tmp_path: pathlib.Path) -> None:
+    label = Pds3Label(write_product(tmp_path), method='strict')
+    assert GalileoSSI.from_file(label).label_dict['IMAGE_TIME'] == IMAGE_TIME
 
 
 def test_label_is_parsed_with_the_strict_method(tmp_path: pathlib.Path,
@@ -198,6 +203,29 @@ def test_label_dict_is_the_parsed_label(tmp_path: pathlib.Path) -> None:
     assert obs.label_dict['IMAGE_TIME_fmt'] == '1996-06-26T08:46:04.890'
 
 
+def test_label_dict_gives_the_time_as_the_label_writes_it(tmp_path: pathlib.Path) -> None:
+    obs = GalileoSSI.from_file(write_product(tmp_path))
+    assert obs.label_dict['IMAGE_TIME'] == IMAGE_TIME
+
+
+def test_dict_gives_the_label_time_as_the_label_writes_it(tmp_path: pathlib.Path) -> None:
+    path = write_product(tmp_path, IMAGE_TIME='1996-178T08:46:04.89Z')
+    assert GalileoSSI.from_file(path).dict['IMAGE_TIME'] == '1996-178T08:46:04.89Z'
+
+
+def test_label_is_parsed_with_sources_whatever_the_options(
+        tmp_path: pathlib.Path) -> None:
+    obs = GalileoSSI.from_file(write_product(tmp_path), astrometry=True,
+                               pds3_options={'sources': False})
+    assert obs.label_dict['IMAGE_TIME'] == IMAGE_TIME
+
+
+def test_label_sources_are_kept_when_asked_for(tmp_path: pathlib.Path) -> None:
+    obs = GalileoSSI.from_file(write_product(tmp_path), astrometry=True,
+                               pds3_options={'sources': True})
+    assert obs.label_dict['IMAGE_TIME_source'] == IMAGE_TIME
+
+
 def test_header_dict_is_the_parsed_header(tmp_path: pathlib.Path) -> None:
     obs = GalileoSSI.from_file(write_product(tmp_path))
     assert obs.header_dict['EXP'] == EXPOSURE_MS
@@ -221,15 +249,15 @@ def test_header_gives_an_item_that_the_label_leaves_null(tmp_path: pathlib.Path)
 def test_header_items_take_their_pds3_names(tmp_path: pathlib.Path) -> None:
     obs = GalileoSSI.from_file(write_vicar_image(tmp_path), astrometry=True)
     assert obs.dict['SPACECRAFT_CLOCK_START_COUNT'] == SCLK_COUNT
-    assert obs.dict['IMAGE_TIME'] == dt.datetime(1996, 6, 26, 8, 46, 4, 890000)
+    assert obs.dict['IMAGE_TIME'] == '1996-06-26T08:46:04.890Z'
     assert 'RIM' not in obs.dict
     assert obs.dict['MOD10'] == 0
 
 
-def test_label_and_header_give_one_time_type(tmp_path: pathlib.Path) -> None:
+def test_label_and_header_write_a_time_alike(tmp_path: pathlib.Path) -> None:
     label = GalileoSSI.from_file(write_product(tmp_path), astrometry=True)
     image = GalileoSSI.from_file(tmp_path / 'C0349632100R.IMG', astrometry=True)
-    assert type(label.dict['IMAGE_TIME']) is type(image.dict['IMAGE_TIME'])
+    assert label.dict['IMAGE_TIME'] == image.dict['IMAGE_TIME']
 
 
 def test_label_orbit_number_outside_the_tour_is_missing(tmp_path: pathlib.Path) -> None:

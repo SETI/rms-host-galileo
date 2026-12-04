@@ -29,9 +29,11 @@ host converts it to the PDS3 name, and to the form and type that the PDS3 label 
 - ``RIM`` and ``MOD91`` become ``SPACECRAFT_CLOCK_START_COUNT``, written as described
   below.
 - The six ``SCET`` fields, from the year to the millisecond, become ``IMAGE_TIME``, and
-  the six ``ERT`` fields become ``EARTH_RECEIVED_TIME``, each a
-  :class:`datetime.datetime`, as the PDS3 label gives its times. The fields themselves
-  are left out.
+  the six ``ERT`` fields become ``EARTH_RECEIVED_TIME``. Each is a string in the form in
+  which the PDS3 label writes ``IMAGE_TIME``: the date, the time of day to the
+  millisecond, and a final ``Z``. For example, the year 1996, day 155, 17 hours,
+  5 minutes, 38 seconds, and 15 milliseconds become ``1996-06-03T17:05:38.015Z``. The
+  fields themselves are left out.
 - The code ``RATE`` becomes ``FRAME_DURATION`` in seconds, and the code ``GAIN`` becomes
   ``GAIN_MODE_ID``, such as ``400K``.
 - ``FILTER_NAME`` comes from the filter number, and ``EXPOSURE_TYPE``, ``NORMAL`` or
@@ -128,17 +130,24 @@ Three subfields hold the metadata:
 ``dict``
     The merged metadata: every item of either label read, under the PDS3 name where the
     host converts it, and under its own name otherwise, without the values that count
-    as missing. ``IMAGE_TIME`` and ``EARTH_RECEIVED_TIME`` are each a
-    :class:`datetime.datetime`, whichever label they came from. ``CUT_OUT_WINDOW`` and
-    ``TRUTH_WINDOW``, which the PDS3 label writes as sets, are lists in the order the
-    label writes them. A header keyword that occurs more than once has the value of its
-    first occurrence. The extra keys that the PDS3 parser adds beside a keyword, such as
-    ``IMAGE_TIME_fmt``, are included.
+    as missing. A time from the PDS3 label is the text that the label writes, such as
+    ``1996-06-03T17:05:38.015Z``, and a time from the VICAR header is written in the
+    same form, as described above. ``CUT_OUT_WINDOW`` and ``TRUTH_WINDOW``, which the
+    PDS3 label writes as sets, are lists in the order the label writes them. A header
+    keyword that occurs more than once has the value of its first occurrence. The extra
+    keys that the PDS3 parser adds beside a keyword, such as ``IMAGE_TIME_fmt``, are
+    included.
 
 ``label_dict``
     The PDS3 label as its parser gives it, as a dictionary, present only when the label
-    was read. It includes the extra keys that the parser adds beside a keyword, such as
-    ``IMAGE_TIME_fmt``, the time as the label writes it.
+    was read, except that each time is a string, the text that the label writes, such
+    as ``1996-06-03T17:05:38.015Z``. It includes the extra keys that the parser adds
+    beside a time: ``IMAGE_TIME_fmt``, the time as the parser formats it, without the
+    final ``Z``, ``IMAGE_TIME_day``, the days since January 1, 2000, and
+    ``IMAGE_TIME_sec``, the seconds since the start of that day. The
+    ``IMAGE_TIME_source`` keys, the text of each value, are included only if
+    ``pds3_options`` asks for them with ``sources=True`` (see
+    :doc:`user_guide_files`).
 
 ``header_dict``
     The VICAR header as the VICAR reader gives it, as a dictionary, present only when

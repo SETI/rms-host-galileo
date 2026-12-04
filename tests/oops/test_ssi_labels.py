@@ -3,7 +3,6 @@
 ##########################################################################################
 """Tests for the SSI metadata items, host_galileo.oops._ssi_labels."""
 
-import datetime as dt
 from typing import Any
 
 import numpy as np
@@ -147,14 +146,14 @@ def test_header_items_give_the_exposure_type(params: tuple[tuple[str, str], ...]
 
 def test_header_items_give_the_image_time() -> None:
     items = _ssi_labels.header_items(header(*_SCET))
-    assert items['IMAGE_TIME'] == dt.datetime(1996, 6, 26, 8, 46, 4, 890000)
+    assert items['IMAGE_TIME'] == '1996-06-26T08:46:04.890Z'
 
 
 def test_header_items_give_the_earth_received_time() -> None:
     items = _ssi_labels.header_items(header(('ERTYEAR', 1996), ('ERTDAY', 193),
                                             ('ERTHOUR', 10), ('ERTMIN', 44),
-                                            ('ERTSEC', 54), ('ERTMSEC', 307)))
-    assert items['EARTH_RECEIVED_TIME'] == dt.datetime(1996, 7, 11, 10, 44, 54, 307000)
+                                            ('ERTSEC', 4), ('ERTMSEC', 7)))
+    assert items['EARTH_RECEIVED_TIME'] == '1996-07-11T10:44:04.007Z'
 
 
 def test_header_items_drop_the_time_fields() -> None:

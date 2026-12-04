@@ -19,7 +19,7 @@ from vicar     import VicarError, VicarImage, VicarLabel
 
 import oops
 from oops.host._pds3_support import _resolve_pds3_filename
-from ._galileo import _Galileo
+from ._galileo import _Galileo, _label_dict
 from .         import _ssi_labels
 
 __all__ = ['GalileoSSI']
@@ -43,6 +43,10 @@ _NAIF_ID = -77036
 # SSI label parses with the strict method, while the fast method misreads the STAR_WINDOW
 # sets of 122 labels.
 _PDS3_DEFAULTS = {'method': 'strict'}
+
+# The PDS3 parser option that every product label is parsed with, whatever the caller's
+# options: the source text of each value, which gives each time as the label writes it
+_PDS3_SOURCES = {'sources': True}
 
 # The CUT_OUT_WINDOW value of a supplemental index row whose image has no cutout window,
 # as 10,791 of the 14,662 current rows give it
@@ -159,15 +163,18 @@ class GalileoSSI(oops.Host):
 
         The metadata come from every label that was read, the PDS3 label and the VICAR
         header. A header value that the host converts into a PDS3 item, such as EXP into
-        EXPOSURE_DURATION, is given only under its PDS3 name, with the type the PDS3
-        label gives it. An item that no label read gives is left out, and so is one whose
-        value is a PDS3 null text (UNK, N/A, NULL, UNKNOWN, NOT APPLICABLE, "---", or an
-        empty string, in any case), a header value of -999, or a label ORBIT_NUMBER
-        outside 0-35, the orbits of the Jupiter tour. Every other value is given as the
-        label writes it. Where both labels give an item and the values differ, each item
-        takes its value from one fixed label for every image: the VICAR header for
-        EXPOSURE_DURATION, for the pointing and viewing geometry that the PDS3 label
-        rounds or miscomputes (such as DECLINATION, TARGET_CENTER_DISTANCE, and
+        EXPOSURE_DURATION, is given only under its PDS3 name, in the form the PDS3 label
+        gives it. A time is a string, the text that the PDS3 label writes, such as
+        "1996-06-03T17:05:38.015Z". The header gives IMAGE_TIME and EARTH_RECEIVED_TIME
+        as six numbers, from the year and the day of the year to the millisecond, which
+        are written in the same form. An item that no label read gives is left out, and
+        so is one whose value is a PDS3 null text (UNK, N/A, NULL, UNKNOWN, NOT
+        APPLICABLE, "---", or an empty string, in any case), a header value of -999, or a
+        label ORBIT_NUMBER outside 0-35, the orbits of the Jupiter tour. Every other value
+        is given as the label writes it. Where both labels give an item and the values
+        differ, each item takes its value from one fixed label for every image: the VICAR
+        header for EXPOSURE_DURATION, for the pointing and viewing geometry that the PDS3
+        label rounds or miscomputes (such as DECLINATION, TARGET_CENTER_DISTANCE, and
         SUB_SOLAR_LONGITUDE), and for the compression ratios; the PDS3 label for every
         other item, including CENTRAL_BODY_DISTANCE, COMPRESSION_TYPE, and TARGET_NAME.
         If the winning label lacks a value, the other label's value is used.
@@ -183,7 +190,9 @@ class GalileoSSI(oops.Host):
                 The path to the PDS3 label or the VICAR image file, or its parsed content
                 as a Pds3Label, VicarLabel, or VicarImage. A path whose name ends in
                 ".lbl", in any case, is a PDS3 label; any other path is a VICAR image
-                file.
+                file. A Pds3Label parsed without ``sources=True`` is parsed again from
+                its content, with that option and the method of `pds3_options`, for the
+                text of its times.
             full_fov (bool, optional): If True, the full image and its FOV are
                 returned, 800x800 or, for the summed formats AI8 and HIS, 400x400, and the
                 `window` subfield gives the bounds of the cutout window; otherwise, the
@@ -193,7 +202,10 @@ class GalileoSSI(oops.Host):
                 the target of the mission phase.
             pds3_options (dict[str, Any], optional): Any keyword arguments and their
                 values to be passed to the :class:`~pdsparser.Pds3Label` parser. The
-                method is "strict" unless they give another.
+                method is "strict" unless they give another. The label is always read
+                with ``sources=True``, for the text of each time, but its "_source"
+                entries appear in `label_dict` and `dict` only if these options give
+                ``sources=True``, as those of :meth:`oops.host.Host.from_file` do.
             astrometry (bool, optional):
                 True to specify that the returned Observations will only be used for
                 timing and astrometry. In this case, no data arrays are read and returned
@@ -244,13 +256,13 @@ class GalileoSSI(oops.Host):
             - `dict`: the merged metadata described above. A VICAR keyword that the host
               converts appears only under its PDS3 name: RIM and MOD91 as
               SPACECRAFT_CLOCK_START_COUNT ("RRRRRRRR.MM"), the SCET and ERT fields as
-              IMAGE_TIME and EARTH_RECEIVED_TIME (each a datetime), RATE as
+              IMAGE_TIME and EARTH_RECEIVED_TIME (each a string), RATE as
               FRAME_DURATION, and GAIN as GAIN_MODE_ID; FILTER_NAME comes from FILTER,
               and EXPOSURE_TYPE from the MOFIBE or FIBE flags. MOD10 and MOD8 keep their
               own names, so an astrometry read of the PDS3 label leaves them out.
               CUT_OUT_WINDOW and TRUTH_WINDOW are lists in the label's order.
-            - `label_dict`: the PDS3 label as ``Pds3Label.as_dict()`` gives it, if the
-              PDS3 label was read.
+            - `label_dict`: the PDS3 label as ``Pds3Label.as_dict()`` gives it, with each
+              time as the text that the label writes, if the PDS3 label was read.
             - `header_dict`: the VICAR header as ``VicarLabel.as_dict()`` gives it, if the
               image file was read. Its HOST and BHOST are those of the machine that reads
               it, because the VICAR reader replaces the file's values.
@@ -381,7 +393,7 @@ class GalileoSSI(oops.Host):
         label_dict = None
         label_path = None
         if label is not None:
-            label_dict = label.as_dict()
+            label_dict = _label_dict(label, GalileoSSI._pds3_options(pds3_options))
             label_path = FCPath(label.filepath)
             image_path = GalileoSSI._image_path(label_dict, label_path,
                                                 find=not astrometry)
@@ -446,7 +458,7 @@ class GalileoSSI(oops.Host):
             OSError: If the label does not exist or cannot be read.
         """
 
-        options = GalileoSSI._pds3_options(pds3_options)
+        options = GalileoSSI._pds3_options(pds3_options) | _PDS3_SOURCES
         return GalileoSSI._read_fileinfo(filepath, formats='P', pds3_options=options)
 
     @staticmethod

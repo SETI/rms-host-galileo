@@ -5,7 +5,7 @@
 
 Each source is first reduced to its metadata items. The PDS3 label gives its values under
 their own names. The VICAR header gives each value that the host converts into a PDS3
-item only under the PDS3 name, with the type the PDS3 label gives it, and every other
+item only under the PDS3 name, in the form the PDS3 label gives it, and every other
 value under its own name. A value that a source gives as "no value" is not an item of
 that source. Where both sources give an item, :func:`merge_items` keeps the value of the
 item's one fixed source.
@@ -181,7 +181,8 @@ def label_items(label_dict):
     """The metadata items of a PDS3 label.
 
     Parameters:
-        label_dict (dict): The label, as given by ``Pds3Label.as_dict()``.
+        label_dict (dict): The label, as given by ``Pds3Label.as_dict()``, with each
+            time as the text that the label writes.
 
     Returns:
         dict: Every key of `label_dict` with its value, except a key whose value is None
@@ -214,11 +215,12 @@ def header_items(header):
         the keywords that name the same value (such as EXP for EXPOSURE_DURATION, FILTER
         for FILTER_NUMBER, and PA for OBSERVATION_ID); RIM and MOD91 as
         SPACECRAFT_CLOCK_START_COUNT, written "RRRRRRRR.MM"; the SCET and ERT fields as
-        IMAGE_TIME and EARTH_RECEIVED_TIME, each a ``datetime.datetime``, or neither if
-        the year is -32768 or 0; and the codes RATE and GAIN as FRAME_DURATION and
-        GAIN_MODE_ID. FILTER_NAME comes from the filter number, and EXPOSURE_TYPE from
-        the last flag of MOFIBE, or of FIBE if there is no MOFIBE. MOD10, MOD8, FIBE, and
-        MOFIBE keep their own names, since no PDS3 item holds them.
+        IMAGE_TIME and EARTH_RECEIVED_TIME, each written as the label writes IMAGE_TIME,
+        such as "1996-06-03T17:05:38.015Z", or neither if the year is -32768 or 0; and
+        the codes RATE and GAIN as FRAME_DURATION and GAIN_MODE_ID. FILTER_NAME comes
+        from the filter number, and EXPOSURE_TYPE from the last flag of MOFIBE, or of
+        FIBE if there is no MOFIBE. MOD10, MOD8, FIBE, and MOFIBE keep their own names,
+        since no PDS3 item holds them.
     """
 
     items = {key: value for (key, value) in header.as_dict(unique=False).items()
@@ -269,22 +271,28 @@ def _set_coded(items, pds3_key, vicar_key, names, *, pop=False):
 
 
 def _vicar_time(fields):
-    """The time given by a set of VICAR time fields.
+    """The time given by a set of VICAR time fields, written as a PDS3 label writes it.
 
     Parameters:
         fields (list[int | None]): The year, day of the year, hour, minute, second, and
             millisecond, each None if the header leaves it out.
 
     Returns:
-        datetime.datetime | None: The time, or None if the header leaves out a field or
-        gives the year -32768 or 0.
+        str | None: The time in the form "YYYY-MM-DDThh:mm:ss.sssZ" of an SSI label's
+        IMAGE_TIME, such as "1996-06-03T17:05:38.015Z" for the fields 1996, 155, 17,
+        5, 38, and 15; None if the header leaves out a field or gives the year -32768 or
+        0.
+
+    Raises:
+        ValueError: If the hour, minute, second, or millisecond is out of range.
     """
 
     if None in fields or fields[0] in _VICAR_NO_YEAR:
         return None
     (year, doy, hour, minute, second, msec) = fields
-    return (dt.datetime(year, 1, 1, hour, minute, second, msec * 1000)
+    time = (dt.datetime(year, 1, 1, hour, minute, second, msec * 1000)
             + dt.timedelta(days=doy - 1))
+    return f'{time:%Y-%m-%dT%H:%M:%S}.{msec:03d}Z'
 
 
 def merge_items(label, header):

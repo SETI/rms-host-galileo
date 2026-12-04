@@ -78,7 +78,8 @@ and keep them in step with rms-host-cassini. The rules' references to the two pu
 - What `from_file()` reads follows the rules all four host packages share. Given the
   VICAR image, only that file is read: its header, plus its array unless `astrometry` is
   True. Given the PDS3 label (a name ending in `.lbl`), the label is parsed with the
-  strict method (`_PDS3_DEFAULTS`, which the caller's `pds3_options` update), and unless
+  strict method (`_PDS3_DEFAULTS`, which the caller's `pds3_options` update) and always
+  with `sources=True` (`_PDS3_SOURCES`), and unless
   `astrometry` is True the image file that `^IMAGE` names is found case-tolerantly
   through oops's `_resolve_pds3_filename` and read. One `VicarImage` read gives both the
   header and the array, laid out by the VICAR header, never by the record in `^IMAGE`
@@ -97,12 +98,20 @@ and keep them in step with rms-host-cassini. The rules' references to the two pu
   `_list` keys, and without an `ORBIT_NUMBER` outside 0-35. Header items are
   `VicarLabel.as_dict(unique=False)` without -999 and null texts, with each converted
   value only under its PDS3 name (`_VICAR_PDS3_PAIRS`, the clock count, the SCET/ERT
-  times as datetimes unless the year is -32768 or 0, RATE, GAIN, FILTER, and the FIBE/MOFIBE
-  exposure type). No `ORBIT_NUMBER` is derived from a header. `merge_items()` keeps the
-  source that `_RULES` names for an item both give, or the label for an item without a
-  rule. Each rule carries its evidence and cites the label-differences issue
+  times unless the year is -32768 or 0, RATE, GAIN, FILTER, and the FIBE/MOFIBE exposure
+  type). No `ORBIT_NUMBER` is derived from a header. `merge_items()` keeps the source
+  that `_RULES` names for an item both give, or the label for an item without a rule.
+  Each rule carries its evidence and cites the label-differences issue
   (SETI/rms-host-galileo#41), which stays open. `label_dict` and `header_dict` are the
-  parsers' dictionaries as they come.
+  parsers' dictionaries as they come, except for the times.
+- No value in `dict`, `label_dict` or `header_dict` is a `datetime`. A label time is the
+  exact text the label writes, from its `_source` entry, through `_galileo._label_dict()`
+  (the same approach as rms-host-cassini's `_label_dict`: sequences, sets and nested
+  objects too; the `_source` entries are dropped unless the caller's `pds3_options` give
+  `sources=True`; a `Pds3Label` without sources is parsed again from its content). The
+  `_fmt`, `_day` and `_sec` entries stay. The header's SCET/ERT fields are written as
+  the label writes `IMAGE_TIME`, `YYYY-MM-DDThh:mm:ss.sssZ`. The observation time is
+  parsed from the text by `julian.tai_from_iso()`.
 - `IMAGE_TIME` is the middle of the exposure. Without it (absent from merged metadata,
   or a null text in an index row), the start comes from the public
   `GalileoSSI.tstart_from_sclk()`: `SPACECRAFT_CLOCK_START_COUNT` plus the shutter delay
