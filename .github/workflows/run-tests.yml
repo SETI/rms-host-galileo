@@ -34,7 +34,7 @@ jobs:
       # Ruff is the linter of record for every rule it implements.
       - name: Ruff
         run: |
-          ruff check src tests
+          ruff check .
 
       # Ruff implements no rule in the E121-E133 range, so continuation-line
       # indentation is the one pycodestyle family it cannot gate. This step matches
