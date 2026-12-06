@@ -41,6 +41,7 @@ def test_from_index_row_snapshot(tmp_path: pathlib.Path) -> None:
     assert obs.filter == 'VIOLET'
     assert obs.observation_id == 'G1GSGLOBAL02'
     assert obs.spacecraft_clock_start_count == SCLK_COUNT
+    assert obs.spacecraft_clock_stop_count == '03496321:87:0:0'
     assert obs.window == [1, 0, 400, 392]
 
 

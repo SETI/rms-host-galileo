@@ -113,6 +113,5 @@ only the leap-second and spacecraft clock kernels, the first time it is called (
 Image files and indexes
 =======================
 
-Each image file, PDS3 label, or index is passed by its path or URL, so the archive
-itself is found without an environment variable. A remote file is retrieved and cached
-when it is read.
+Each image file, PDS3 label, or index is passed by its path or URL, so no environment
+variable is needed to find it. A remote file is retrieved and cached when it is read.

@@ -40,9 +40,8 @@ holds the array except in an astrometry read.
 
 The array always comes from the image file, laid out as its VICAR header describes. The
 host does not use the record number in the label's ``^IMAGE`` pointer, because some
-labels give it wrongly: 52 labels of GO_0019 put the image one record early, and the
-label of GO_0018 E4/EUROPA/C0374685452R describes a layout that its image file does not
-have.
+labels give it wrongly: a label may put the image one record early, or describe a
+layout that its image file does not have.
 
 The method also accepts a file that has already been read. A
 :class:`~pdsparser.Pds3Label` is taken as the label. One parsed without
@@ -99,9 +98,9 @@ These options are particular to the Galileo host:
 
 ``pds3_options``
     Options for the PDS3 label parser. The host parses every label with the parser's
-    strict method unless these options give another. Every SSI label in the archive
-    parses with the strict method as it is written, while the fast method misreads the
-    ``STAR_WINDOW`` values of some labels. The host always parses a label with
+    strict method unless these options give another. An SSI label parses with the strict
+    method as it is written, while the fast method misreads the ``STAR_WINDOW`` values
+    of some labels. The host always parses a label with
     ``sources=True``, because it gives each time as the text that the label writes,
     but the ``_source`` keys that this option adds appear in the metadata only if
     these options give ``sources=True``, as those that OOPS passes do.
@@ -112,12 +111,12 @@ These options are particular to the Galileo host:
     again with these options, so one parsed with other options, such as
     ``first_suffix=False`` for a label that repeats a time keyword, can fail too.
 
-``astrometry``
-    True for an astrometry read, as described above.
-
 ``select``
     Chooses among the observations of the file, which holds one. None, the default, 0,
     and -1 return that observation, and a slice returns a tuple of it.
+
+``astrometry``
+    True for an astrometry read, as described above.
 
 The standard OOPS overrides, ``target``, ``lightsource``, ``path``, ``frame``,
 ``cadence``, ``fov``, ``calibrations``, ``timeshift``, ``navigation``, ``tracker``, and

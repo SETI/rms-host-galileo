@@ -112,8 +112,8 @@ raises the error of the code that reads it. Missing pointing never stops the ite
 the Snapshot of a row without pointing raises the SPICE error only when its frame is
 used.
 
-The start time from the clock count
-===================================
+Computing the start time
+========================
 
 :meth:`~host_galileo.oops.ssi.GalileoSSI.tstart_from_sclk` raises:
 

@@ -1,6 +1,13 @@
 ##########################################################################################
 # host_galileo/oops/_galileo.py
 ##########################################################################################
+"""The Galileo mission support shared by the instrument hosts, and the label text reader.
+
+``_Galileo`` holds the mission's SPICE kernel handling: the fixed kernel list, the
+spacecraft clock conversion, the instrument kernels, and the list of kernels that apply
+to an observation. ``_label_dict`` and its helpers read a parsed PDS3 label with each
+date and time as the label writes it.
+"""
 
 import datetime as dt
 import numbers
@@ -503,7 +510,7 @@ def _label_dict(label, options):
         its quotes. The "_source" entries are left out unless `options` gives sources
         True, and then each value has its entry, from the label parsed again if `label`
         lacks them. The parser's "_fmt", "_day" and "_sec" entries beside a time are
-        kept.
+        kept. A key whose value is None, such as END, is left out.
     """
 
     sourced = label.dict
@@ -528,12 +535,12 @@ def _with_source_times(dict_, sourced, *, keep):
         dict[str, Any]: A copy of `dict_` in which each value that holds a date or a time
         has it as the text of the "_source" entry of its key, and of the key without
         "_list" for the list beside a set. In a set, only the dates and times are
-        replaced.
+        replaced. A key whose value is None is left out.
     """
 
     result = {}
     for (key, value) in dict_.items():
-        if key.endswith('_source') and not keep:
+        if value is None or (key.endswith('_source') and not keep):
             continue
         if isinstance(value, dict):
             value = _with_source_times(value, sourced[key], keep=keep)

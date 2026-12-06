@@ -18,19 +18,16 @@ from oops.host import is_pds3_null
 # The value of a numeric VICAR keyword that the header leaves unset, such as SMRAZ
 _VICAR_FILL = -999
 
-# The years of the VICAR time fields of a frame that has no time. Of the 77 RAW_CAL frames
-# of GO_0002 and GO_0003, whose labels give IMAGE_TIME = UNK, 48 (all GO_0002) write the
-# year -32768, and 29 (22 in GO_0002 and 7 in GO_0003) write all six fields as 0. Such
-# frames start at their clock count.
+# The years of the VICAR time fields of a frame that has no time: -32768, or 0 with all
+# six fields 0. Such frames start at their clock count.
 _VICAR_NO_YEAR = (-32768, 0)
 
-# The orbits of the Jupiter tour, from J0 to orbit 35. The labels of GO_0003-GO_0009 and
-# GO_0016 give the ORBIT_NUMBER of every frame as two characters of its observation ID,
-# byte-swapped, read as a 16-bit integer, such as 12613 for "E1" ("1E" = 0x3145); 5,213
-# of the 14,672 products. These frames precede the Jupiter tour and have no orbit number,
-# and the DATASET.CAT of GO_0016 lists ORBIT_NUMBER as not applicable. A value outside the
-# tour is therefore treated as missing; this rule is listed with the other label
-# differences in SETI/rms-host-galileo#41.
+# The orbits of the Jupiter tour, from J0 to orbit 35. A label that gives the ORBIT_NUMBER
+# of a frame as two characters of its observation ID, byte-swapped, read as a 16-bit
+# integer, such as 12613 for "E1" ("1E" = 0x3145), describes a frame that precedes the
+# Jupiter tour and has no orbit number. A value outside the tour is therefore treated as
+# missing. This rule is listed with the other label differences in
+# SETI/rms-host-galileo#41.
 _ORBITS = range(36)
 
 # The label items that the PDS3 label writes as a set although their order carries
@@ -39,7 +36,7 @@ _ORDERED_SETS = ('CUT_OUT_WINDOW', 'TRUTH_WINDOW')
 
 # The PDS3 keywords and the VICAR keywords that give the same whole value. Some values
 # have the same name in both, such as CUT_OUT_WINDOW and TARGET_CENTER_DISTANCE; they need
-# no entry. The phase-1 headers of GO_0002-GO_0016 spell PARTITION as PARTITIO.
+# no entry. The phase-1 headers spell PARTITION as PARTITIO.
 _VICAR_PDS3_PAIRS = [
     ('SPACECRAFT_CLOCK_CNT_PARTITION', 'PARTITION'                  ),
     ('SPACECRAFT_CLOCK_CNT_PARTITION', 'PARTITIO'                   ),
@@ -93,13 +90,9 @@ _TIME_ITEMS = (('IMAGE_TIME', 'SCET'), ('EARTH_RECEIVED_TIME', 'ERT'))
 # The resolution rules: for each item that the two sources give differently, the one
 # source whose value is kept for every image. An item without a rule keeps the PDS3
 # label's value. A value missing from the winning source is not a difference; the other
-# source's value is used. The counts come from comparing the two labels of all 14,672 SSI
-# products of GO_0002-GO_0023 ("of" counts the products that give the item in both, after
-# leaving out values that both files write as 0; the differ counts and winners do not
-# depend on it), and
-# the SPICE checks evaluate the host's own kernels at each image's IMAGE_TIME. Every rule,
-# with its evidence and the images on which its source is wrong, is recorded in
-# SETI/rms-host-galileo#41.
+# source's value is used. The SPICE checks behind the rules evaluate the host's own
+# kernels at each image's IMAGE_TIME. Every rule, with its evidence and the images on
+# which its source is wrong, is recorded in SETI/rms-host-galileo#41.
 #
 # MIPL wrote the VICAR header first, updating its pointing and geometry from the latest
 # SPICE kernels (CATLABEL), and generated the PDS3 labels from it afterwards (CDGEN), as
@@ -108,71 +101,67 @@ _TIME_ITEMS = (('IMAGE_TIME', 'SCET'), ('EARTH_RECEIVED_TIME', 'ERT'))
 _LABEL = 'label'
 _HEADER = 'header'
 _RULES = {
-    # The label is the header rounded to fewer digits in every product that differs;
-    # never beyond rounding.
-    'CONE_ANGLE'                    : _HEADER,  # 2,543 of 14,422
-    'DECLINATION'                   : _HEADER,  # 13,642 of 14,573
-    'EMISSION_ANGLE'                : _HEADER,  # 9,573 of 10,545
-    'ENTROPY'                       : _HEADER,  # 14,406 of 14,672
-    'INCIDENCE_ANGLE'               : _HEADER,  # 8,864 of 10,545
-    'INTERCEPT_POINT_LATITUDE'      : _HEADER,  # 3,660 of 3,853
-    'INTERCEPT_POINT_LINE'          : _HEADER,  # 1,084 of 3,753
-    'INTERCEPT_POINT_LINE_SAMPLE'   : _HEADER,  # 1,066 of 3,753
-    'INTERCEPT_POINT_LONGITUDE'     : _HEADER,  # 848 of 3,902
-    'LOCAL_HOUR_ANGLE'              : _HEADER,  # 419 of 3,847
-    'NORTH_AZIMUTH'                 : _HEADER,  # 6,948 of 11,360
-    'PHASE_ANGLE'                   : _HEADER,  # 8,720 of 10,545
-    'SUB_SOLAR_AZIMUTH'             : _HEADER,  # 213 of 11,360
-    'SUB_SPACECRAFT_AZIMUTH'        : _HEADER,  # 4,898 of 11,360
-    'SUB_SPACECRAFT_LONGITUDE'      : _HEADER,  # 778 of 3,753
-    'TWIST_ANGLE'                   : _HEADER,  # 4,260 of 14,573
+    # The label is the header rounded to fewer digits wherever the two differ; never
+    # beyond rounding.
+    'CONE_ANGLE'                    : _HEADER,
+    'DECLINATION'                   : _HEADER,
+    'EMISSION_ANGLE'                : _HEADER,
+    'ENTROPY'                       : _HEADER,
+    'INCIDENCE_ANGLE'               : _HEADER,
+    'INTERCEPT_POINT_LATITUDE'      : _HEADER,
+    'INTERCEPT_POINT_LINE'          : _HEADER,
+    'INTERCEPT_POINT_LINE_SAMPLE'   : _HEADER,
+    'INTERCEPT_POINT_LONGITUDE'     : _HEADER,
+    'LOCAL_HOUR_ANGLE'              : _HEADER,
+    'NORTH_AZIMUTH'                 : _HEADER,
+    'PHASE_ANGLE'                   : _HEADER,
+    'SUB_SOLAR_AZIMUTH'             : _HEADER,
+    'SUB_SPACECRAFT_AZIMUTH'        : _HEADER,
+    'SUB_SPACECRAFT_LONGITUDE'      : _HEADER,
+    'TWIST_ANGLE'                   : _HEADER,
 
-    # Rounding in 5,115 of 14,573; in the other one, GO_0007/REDO/C0059466445R, the
-    # header writes the same direction as -45.4753, outside the documented 0-360.
+    # The label rounds it, and in one product the header writes the same direction as
+    # -45.4753, outside the documented 0-360.
     'RIGHT_ASCENSION'               : _HEADER,
 
     # The SSI exposures are fixed commanded steps such as 4 1/6 and 45 5/6 ms. The
-    # header gives them to within 1 us (4.167, 45.8333; 12.5003 for 12.5 in 388), the
-    # label to two decimal places, up to 5 us off (4.17); 7,576 of 14,672 differ.
+    # header gives them to within 1 us (4.167, 45.8333; 12.5003 for 12.5), the label to
+    # two decimal places, up to 5 us off (4.17).
     'EXPOSURE_DURATION'             : _HEADER,
 
     # Checked against SPICE: where the two differ beyond rounding, the header matches and
-    # the label is wrong, mostly in GO_0017-GO_0020 SML_SATS frames, by up to 200,000 km
-    # (81 products) or 108 degrees (73 for SUB_SOLAR_LONGITUDE, 39 for
-    # SUB_SOLAR_LATITUDE). The label's SUB_SPACECRAFT_LINE and _SAMPLE are double the
-    # header's in summed (HIS) frames; the header matches the projected target center
-    # in 86 of the 109 frames that differ beyond rounding and settle it. The 11
-    # SUB_SPACECRAFT_LATITUDE values of GO_0020 E11 that differ by 0.0015 degrees match
-    # SPICE equally well.
-    'SUB_SOLAR_LATITUDE'            : _HEADER,  # 41 of 3,880 beyond rounding
-    'SUB_SOLAR_LONGITUDE'           : _HEADER,  # 90 of 3,880
-    'SUB_SPACECRAFT_LATITUDE'       : _HEADER,  # 11 of 3,753
-    'SUB_SPACECRAFT_LINE'           : _HEADER,  # 134 of 3,753
-    'SUB_SPACECRAFT_LINE_SAMPLE'    : _HEADER,  # 148 of 3,753
-    'TARGET_CENTER_DISTANCE'        : _HEADER,  # 139 of 3,880
+    # the label is wrong, by up to 200,000 km or 108 degrees. The label's
+    # SUB_SPACECRAFT_LINE and _SAMPLE are double the header's in summed (HIS) frames; the
+    # header matches the projected target center in the frames that differ beyond
+    # rounding and settle it. Values that differ by 0.0015 degrees match SPICE equally
+    # well.
+    'SUB_SOLAR_LATITUDE'            : _HEADER,
+    'SUB_SOLAR_LONGITUDE'           : _HEADER,
+    'SUB_SPACECRAFT_LATITUDE'       : _HEADER,
+    'SUB_SPACECRAFT_LINE'           : _HEADER,
+    'SUB_SPACECRAFT_LINE_SAMPLE'    : _HEADER,
+    'TARGET_CENTER_DISTANCE'        : _HEADER,
 
     # DATASET.CAT: the label's compression ratios of an on-chip mosaic's child images are
     # copied from the parent image, as rough approximations; the header's are the
     # image's own.
-    'ENCODING_COMPRESSION_RATIO'    : _HEADER,  # 303 of 3,592 beyond rounding
-    'ENCODING_MAX_COMPRESSION_RATIO': _HEADER,  # 178 of 3,592
-    'ENCODING_MIN_COMPRESSION_RATIO': _HEADER,  # 247 of 3,592
+    'ENCODING_COMPRESSION_RATIO'    : _HEADER,
+    'ENCODING_MAX_COMPRESSION_RATIO': _HEADER,
+    'ENCODING_MIN_COMPRESSION_RATIO': _HEADER,
 
-    # Checked against SPICE: the label is nearer in 5,419 of 6,560 differing Earth-flyby
-    # products and right by definition in 301 Moon images (the planet the Moon orbits is
-    # the Earth; the header gives the Moon's own distance); the header is nearer in 1,737
-    # of 1,748 tour products, where the label is off by a median 64 km. 8,745 of 11,900
-    # differ beyond rounding.
+    # Checked against SPICE: the label is nearer for the Earth-flyby products and right
+    # by definition for the Moon images (the planet the Moon orbits is the Earth; the
+    # header gives the Moon's own distance); the header is nearer for the tour products,
+    # where the label is off by a median 64 km.
     'CENTRAL_BODY_DISTANCE'         : _LABEL,
 
-    # The header says BARC INFORMATION PRESERVING where the label says BARC RATE CONTROL
-    # (74 of 4,003); 56 of the 74 have truncated samples, which only rate control
-    # produces.
+    # The header says BARC INFORMATION PRESERVING where the label says BARC RATE CONTROL;
+    # samples truncated in the way that only rate control produces show the label right.
     'COMPRESSION_TYPE'              : _LABEL,
 
-    # The labels correct the header: 150 respell BLACK_SKY or NON_SCIENCE with a space,
-    # and 51 name a ring image's target J RINGS where the header names JUPITER (each with
-    # the label's RING_RADIUS and the header's RAD of 180,000 km); 201 of 14,672.
+    # The labels correct the header: they respell BLACK_SKY or NON_SCIENCE with a space,
+    # and name a ring image's target J RINGS where the header names JUPITER (each with
+    # the label's RING_RADIUS and the header's RAD of 180,000 km).
     'TARGET_NAME'                   : _LABEL,
 }
 

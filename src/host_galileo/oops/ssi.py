@@ -39,17 +39,16 @@ _CK_SCLK_ID = -77
 # The NAIF ID of the SSI instrument, as used in its instrument kernel
 _NAIF_ID = -77036
 
-# The PDS3 parser options of this host, which the caller's options update. Every current
-# SSI label parses with the strict method, while the fast method misreads the STAR_WINDOW
-# sets of 122 labels.
+# The PDS3 parser options of this host, which the caller's options update. An SSI label
+# parses with the strict method, while the fast method misreads the STAR_WINDOW sets of
+# some labels.
 _PDS3_DEFAULTS = {'method': 'strict'}
 
 # The PDS3 parser option that every product label is parsed with, whatever the caller's
 # options: the source text of each value, which gives each time as the label writes it
 _PDS3_SOURCES = {'sources': True}
 
-# The CUT_OUT_WINDOW value of a supplemental index row whose image has no cutout window,
-# as 10,791 of the 14,662 current rows give it
+# The CUT_OUT_WINDOW value of a supplemental index row whose image has no cutout window
 _NO_WINDOW = [-1, -1, -1, -1]
 
 # The dimensions of an SSI image in pixels, as the instrument kernel must give them
@@ -58,9 +57,8 @@ _SSI_PIXELS = 800
 # Seconds from the start of the frame named by SPACECRAFT_CLOCK_START_COUNT to the opening
 # of the shutter, keyed by FRAME_DURATION in seconds. These are the median offsets between
 # the start of the exposure (IMAGE_TIME, the middle of the exposure, minus half of
-# EXPOSURE_DURATION) and the clock count across the 14,585 images of GO_0002-GO_0023 that
-# give both; about 90% of images agree to within 1/3 s, the resolution of a count given to
-# the mod-91 field.
+# EXPOSURE_DURATION) and the clock count of the images that give both; about 90% of
+# images agree to within 1/3 s, the resolution of a count given to the mod-91 field.
 _SHUTTER_DELAY = {
      2.333: 0.225,
      8.667: 1.149,
@@ -70,16 +68,15 @@ _SHUTTER_DELAY = {
 }
 _FRAME_DURATION_TOLERANCE = 0.05
 
-# The RIM count of the first frame in the archive taken under the phase-2 flight software
-# of the Jupiter tour, GO_0017 J0/OPNAV/C0346405900R. Every earlier frame carries the
-# phase-1 FIBE flags in its VICAR header, the last of them at RIM 2492218, and every
-# later frame the phase-2 MOFIBE flags. Under phase 1, an EXTENDED exposure opens its
-# shutter one frame earlier, in the frame before the one the count names: across the
-# 14,672 frames of GO_0002-GO_0023, the 160 phase-1 EXTENDED frames of 30.333 s that give
-# IMAGE_TIME open at a median of -27.184 s, the normal 2.817 s less one frame. A phase-2
-# EXTENDED exposure opens at about the normal delay: a median of 2.816 s for the 81 such
-# frames of 30.333 s. All 77 frames with no IMAGE_TIME are phase-1 frames, so the rule
-# changes no current product, but it keeps tstart_from_sclk() right for every frame.
+# The RIM count of the first frame taken under the phase-2 flight software of the Jupiter
+# tour, J0/OPNAV/C0346405900R of GO_0017. Every earlier frame carries the phase-1 FIBE
+# flags in its VICAR header, and every later frame the phase-2 MOFIBE flags. Under phase
+# 1, an EXTENDED exposure opens its shutter one frame earlier, in the frame before the one
+# the count names: a phase-1 EXTENDED frame of 30.333 s opens at a median of -27.184 s,
+# the normal 2.817 s less one frame. A phase-2 EXTENDED exposure opens at about the normal
+# delay, a median of 2.816 s for a frame of 30.333 s. A frame with no IMAGE_TIME is a
+# phase-1 frame, so the rule leaves every such product's time as it is, and it keeps
+# tstart_from_sclk() right for every frame.
 _PHASE2_FIRST_RIM = 3464059
 
 # The separators between the fields of a clock count, in the label form "RRRRRRRR.MM" or
@@ -93,9 +90,10 @@ _ITEM_SUBFIELDS = [
     ('label_target'                , 'TARGET_NAME'                 ),
     ('observation_id'              , 'OBSERVATION_ID'              ),
     ('spacecraft_clock_start_count', 'SPACECRAFT_CLOCK_START_COUNT'),
+    ('spacecraft_clock_stop_count' , 'SPACECRAFT_CLOCK_STOP_COUNT' ),
 ]
 
-# Target name as found in PDS label -> correct name. 150 labels spell BLACK_SKY and
+# Target name as found in PDS label -> correct name. Some labels spell BLACK_SKY and
 # NON_SCIENCE with a space.
 _TARGET_NAME_REPAIRS = {
     'BLACK_SKY'  : 'NONE',
@@ -133,11 +131,6 @@ class GalileoSSI(oops.Host):
 
     NAME = 'Galileo SSI'
 
-    # A survey of all 23 SSI metadata indexes (GO_0002-GO_0023 and the cumulative
-    # GO_0999, 29,324 rows), reading VOLUME_ID and FILE_SPECIFICATION_NAME from both
-    # tables, found the same files in the same order in every index and its supplement,
-    # none listed twice.
-
     #: The rows of an SSI index and of its supplement are paired by position, because
     #: every SSI metadata index lists its files in the same order as its supplement.
     MERGE_SUPPLEMENT_BY_FILE = False
@@ -148,7 +141,7 @@ class GalileoSSI(oops.Host):
 
     @staticmethod
     def from_file(fileinfo, *, full_fov=False, return_all_planets=False,
-                  pds3_options=None, astrometry=False, select=None, target=None,
+                  pds3_options=None, select=None, astrometry=False, target=None,
                   lightsource=None, path=None, frame=None, cadence=None, fov=None,
                   calibrations=None, timeshift=None, navigation=None, tracker=None,
                   parallel=None):
@@ -207,14 +200,14 @@ class GalileoSSI(oops.Host):
                 with ``sources=True``, for the text of each time, but its "_source"
                 entries appear in `label_dict` and `dict` only if these options give
                 ``sources=True``, as those of :meth:`oops.host.Host.from_file` do.
-            astrometry (bool, optional):
-                True to specify that the returned Observations will only be used for
-                timing and astrometry. In this case, no data arrays are read and returned
-                in the Observation.
             select (int | slice | str | tuple[int | slice | str, ...], optional): A
                 choice from the image's one Snapshot, made by ``Host._apply_select`` of
                 oops as from a tuple holding that Snapshot: 0 and -1 give the Snapshot,
                 and a slice gives a tuple. None, the default, gives the Snapshot.
+            astrometry (bool, optional):
+                True to specify that the returned Observations will only be used for
+                timing and astrometry. In this case, no data arrays are read and returned
+                in the Observation.
             target (str | oops.Body, optional): Override for the default target Body of
                 the observation. Use "NONE" for inertial pointing, indicating that no
                 Solar System body was tracked.
@@ -262,11 +255,13 @@ class GalileoSSI(oops.Host):
               and EXPOSURE_TYPE from the MOFIBE or FIBE flags. MOD10 and MOD8 keep their
               own names, so an astrometry read of the PDS3 label leaves them out.
               CUT_OUT_WINDOW and TRUTH_WINDOW are lists in the label's order.
-            - `label_dict`: the PDS3 label as ``Pds3Label.as_dict()`` gives it, with each
-              time as the text that the label writes, if the PDS3 label was read.
-            - `header_dict`: the VICAR header as ``VicarLabel.as_dict()`` gives it, if the
-              image file was read. Its HOST and BHOST are those of the machine that reads
-              it, because the VICAR reader replaces the file's values.
+            - `label_dict`: the PDS3 label as ``Pds3Label.as_dict()`` gives it, without a
+              key whose value is None, such as END, and with each time as the text that
+              the label writes, if the PDS3 label was read.
+            - `header_dict`: the VICAR header as ``VicarLabel.as_dict()`` gives it,
+              without a key whose value is None, if the image file was read. Its HOST and
+              BHOST are those of the machine that reads it, because the VICAR reader
+              replaces the file's values.
             - `host` ("Galileo"), `instrument` ("SSI"), `time_from_sclk` (True if no
               IMAGE_TIME was read, so that the time comes from the spacecraft clock
               count), `window` (the cutout window as zero-based line and sample limits
@@ -274,8 +269,9 @@ class GalileoSSI(oops.Host):
               800x800 or 400x400 for a summed format, if there is none), and `full_fov`.
               CUT_OUT_WINDOW in `dict` keeps the window as the label gives it.
             - `filter` (FILTER_NAME), `label_target` (TARGET_NAME), `observation_id`
-              (OBSERVATION_ID), and `spacecraft_clock_start_count`
-              (SPACECRAFT_CLOCK_START_COUNT), each only if `dict` gives the item.
+              (OBSERVATION_ID), `spacecraft_clock_start_count`
+              (SPACECRAFT_CLOCK_START_COUNT), and `spacecraft_clock_stop_count`
+              (SPACECRAFT_CLOCK_STOP_COUNT), each only if `dict` gives the item.
             - `spice_kernels`; `spice_to_frame` (the identity), `spice_frame_name`
               ("GLL_SCAN_PLATFORM"), and `spice_frame_id` (-77001); `ck_object_id`
               (-77001) and `ck_sclk_id` (-77), the NAIF IDs of the C kernel object and
@@ -421,7 +417,10 @@ class GalileoSSI(oops.Host):
             if not astrometry:
                 data = GalileoSSI._array_2d(image, image_path)
 
-        header_dict = None if header is None else header.as_dict()
+        header_dict = None
+        if header is not None:
+            header_dict = {key: value for (key, value) in header.as_dict().items()
+                           if value is not None}
 
         # Interpreting the metadata is plain Python with no SPICE call, so a KeyError,
         # TypeError, or ValueError here comes from the content of the files
@@ -504,9 +503,8 @@ class GalileoSSI(oops.Host):
     def _read_vicar(filepath, *, astrometry):
         """The VICAR header, or the whole VICAR image, of an SSI image file.
 
-        The header is read with the loose VICAR reader: 23 of the 719 GO_0002 RAW_CAL
-        headers, such as that of C0003061900R, carry a byte in BARC that is not ASCII,
-        which the strict reader refuses.
+        The header is read with the loose VICAR reader, because a header may carry a byte
+        in BARC that is not ASCII, which the strict reader refuses.
 
         Parameters:
             filepath (FCPath): The image file.
@@ -555,10 +553,11 @@ class GalileoSSI(oops.Host):
 
     @staticmethod
     def from_index(filepath, *, supplement=oops.Host.SUPPLEMENT, label=None,
-                   row_dicts=None, pds3_options=None, filter=None, full_fov=False,
-                   return_all_planets=False, select=None, target=None, lightsource=None,
-                   path=None, frame=None, cadence=None, fov=None, calibrations=None,
-                   timeshift=None, navigation=None, tracker=None, parallel=None):
+                   row_dicts=None, full_fov=False, return_all_planets=False,
+                   pds3_options=None, filter=None, select=None, target=None,
+                   lightsource=None, path=None, frame=None, cadence=None, fov=None,
+                   calibrations=None, timeshift=None, navigation=None, tracker=None,
+                   parallel=None):
         """An iterator over Snapshots, one for each row of a Galileo SSI index file.
 
         It reads a Ring-Moon Systems Node metadata index together with its supplement,
@@ -589,6 +588,11 @@ class GalileoSSI(oops.Host):
             row_dicts (collections.abc.Iterable[dict[str, Any]], optional): The rows of
                 the index, each already merged with its supplement row. If they are given,
                 the tables are not read and `supplement` is not used.
+            full_fov (bool, optional): If True, each field of view covers the full image
+                rather than the cutout window. A cutout window that runs past the
+                format's FOV is clipped to it, as described for :meth:`from_file`.
+            return_all_planets (bool, optional): Include kernels for all planets, not just
+                the target of the mission phase.
             pds3_options (dict[str, Any], optional): Any keyword arguments and their
                 values to be passed to the :class:`~pdsparser.Pds3Label` parser for the
                 label of the index; the label of the supplement is parsed with their
@@ -598,11 +602,6 @@ class GalileoSSI(oops.Host):
                 index in which each named column equals the value, falls in the set of
                 values, or falls in a range defined by a tuple of two values, bounds
                 included, are yielded.
-            full_fov (bool, optional): If True, each field of view covers the full image
-                rather than the cutout window. A cutout window that runs past the
-                format's FOV is clipped to it, as described for :meth:`from_file`.
-            return_all_planets (bool, optional): Include kernels for all planets, not just
-                the target of the mission phase.
             select (int | slice | str | tuple[int | slice | str, ...], optional): A
                 choice from each row's one Snapshot, as described for :meth:`from_file`.
             target (str | oops.Body, optional): Override for the default target Body of

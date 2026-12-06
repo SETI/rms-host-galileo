@@ -214,6 +214,17 @@ def test_label_dict_is_the_parsed_label(tmp_path: pathlib.Path) -> None:
     assert obs.label_dict['IMAGE_TIME_fmt'] == '1996-06-26T08:46:04.890'
 
 
+@pytest.mark.parametrize('name', ['label_dict', 'header_dict', 'dict'])
+def test_dictionaries_hold_no_none(tmp_path: pathlib.Path, name: str) -> None:
+    obs = GalileoSSI.from_file(write_product(tmp_path))
+    assert None not in getattr(obs, name).values()
+
+
+def test_label_dict_leaves_out_end(tmp_path: pathlib.Path) -> None:
+    obs = GalileoSSI.from_file(write_product(tmp_path))
+    assert 'END' not in obs.label_dict
+
+
 def test_label_dict_gives_the_time_as_the_label_writes_it(tmp_path: pathlib.Path) -> None:
     obs = GalileoSSI.from_file(write_product(tmp_path))
     assert obs.label_dict['IMAGE_TIME'] == IMAGE_TIME

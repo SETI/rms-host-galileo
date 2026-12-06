@@ -316,6 +316,7 @@ def write_text(path: pathlib.Path, lines: list[str]) -> pathlib.Path:
 
 IMAGE_TIME = '1996-06-26T08:46:04.890Z'
 SCLK_COUNT = '03496321.00'
+SCLK_STOP_COUNT = '03496321.87'
 EXPOSURE_MS = 262.5
 
 # The label of GO_0017/G1/GANYMEDE/C0349632100R, reduced to the keywords the host reads
@@ -323,6 +324,7 @@ _LABEL = {
     'SPACECRAFT_NAME'             : 'GALILEO ORBITER',
     'INSTRUMENT_NAME'             : 'SOLID STATE IMAGING SYSTEM',
     'SPACECRAFT_CLOCK_START_COUNT': SCLK_COUNT,
+    'SPACECRAFT_CLOCK_STOP_COUNT' : SCLK_STOP_COUNT,
     'IMAGE_TIME'                  : IMAGE_TIME,
     'OBSERVATION_ID'              : 'G1GSGLOBAL02',
     'TARGET_NAME'                 : 'GANYMEDE',
@@ -421,7 +423,7 @@ def write_product(directory: pathlib.Path, *, header: dict[str, Any] | None = No
 
     The VICAR header is changed by `header` as :func:`write_vicar_image` changes it, and
     the label by `changes` as :func:`write_pds3_label` changes it. The label's IMAGE
-    pointer names the first record after the VICAR header, as an archive label's does.
+    pointer names the first record after the VICAR header, as a product label's does.
     """
 
     image = write_vicar_image(directory, **(header or {}))
@@ -446,7 +448,7 @@ _INDEX_COLUMNS = [
     ('FRAME_DURATION', 'ASCII_REAL', 9),
 ]
 
-# The index declares a zero exposure and an IMAGE_TIME of UNK as null, as the archive does
+# The index declares a zero exposure and an IMAGE_TIME of UNK as null, as the tables do
 _INDEX_NULLS = {'EXPOSURE_DURATION': '0', 'IMAGE_TIME': '"UNK"'}
 
 INDEX_ROWS = [
@@ -465,15 +467,16 @@ _SUPPLEMENT_COLUMNS = [
     ('CUT_OUT_WINDOW', 'ASCII_INTEGER', 4),
     ('EXPOSURE_TYPE', 'CHARACTER', 8),
     ('SPACECRAFT_CLOCK_START_COUNT', 'CHARACTER', 15),
+    ('SPACECRAFT_CLOCK_STOP_COUNT', 'CHARACTER', 15),
 ]
 
 SUPPLEMENT_ROWS = [
     ('GO_0017', 'J0/OPNAV/C0346405900R.LBL', 'IM8', [-1, -1, -1, -1], 'NORMAL',
-     '03464059:00:0:0'),
+     '03464059:00:0:0', '03464059:79:0:0'),
     ('GO_0017', 'G1/GANYMEDE/C0349632100R.LBL', 'HIS', [2, 1, 399, 392], 'NORMAL',
-     '03496321:00:0:0'),
+     '03496321:00:0:0', '03496321:87:0:0'),
     ('GO_0017', 'G1/GANYMEDE/C0349632200R.LBL', 'HIS', [2, 1, 399, 392], 'NORMAL',
-     '03496322:00:0:0'),
+     '03496322:00:0:0', '03496322:87:0:0'),
 ]
 
 INDEX_KEYWORDS: dict[str, Any] = {'MISSION_NAME': 'GALILEO',

@@ -28,7 +28,7 @@ there. A caller that needs ``len()`` or indexing passes the iterator to ``list()
 The index and its supplement
 ============================
 
-The metadata tree of the Ring-Moon Systems Node holdings has, for each SSI volume, a
+The metadata tree of the Ring-Moon Systems Node has, for each SSI volume, a
 PDS3 index, such as ``GO_0017_index.lbl``, with one row per image, and a supplemental
 index, ``GO_0017_supplemental_index.lbl``, whose rows give further values for the same
 images. A cumulative index, GO_0999, lists the images of every volume in the same way.
@@ -122,9 +122,9 @@ Its subfields are:
 ``filepath`` and ``basename``
     The row's ``VOLUME_ID`` and ``FILE_SPECIFICATION_NAME`` joined by a slash, as the
     index gives them, such as ``GO_0017/G1/GANYMEDE/C0349632100R.LBL``, and the last
-    part of that path. It is the path of the product's label, relative to the volumes
-    directory of the archive; a caller that wants a file joins it with its own copy or
-    URL of that directory. Reading an index opens no image or label file, so a row has
+    part of that path. It is the path of the product's label, relative to the directory
+    of the volumes; a caller that wants a file joins it with its own copy or URL of that
+    directory. Reading an index opens no image or label file, so a row has
     no ``image_url``, ``image_abspath``, ``label_url``, or ``label_abspath``, and no
     ``label_dict`` or ``header_dict``.
 
@@ -132,6 +132,10 @@ Its subfields are:
     The row's ``FILTER_NAME``, ``TARGET_NAME``, ``OBSERVATION_ID``, and
     ``SPACECRAFT_CLOCK_START_COUNT``, as the tables give them. The clock count has the
     index's form.
+
+``spacecraft_clock_stop_count``
+    The row's ``SPACECRAFT_CLOCK_STOP_COUNT``, as the supplement gives it, in the form
+    ``RRRRRRRR:MM:S:T``.
 
 ``host``, ``instrument``, ``time_from_sclk``, ``window``, and ``full_fov``
     The same as for an image (see :doc:`user_guide_metadata`). ``time_from_sclk`` is

@@ -90,9 +90,9 @@ snapshot = GalileoSSI.from_file('GO_0017/G1/GANYMEDE/C0349632100R.IMG')
 snapshots = list(GalileoSSI.from_index('metadata/GO_0xxx/GO_0017/GO_0017_index.lbl'))
 ```
 
-Replace each path with the location of the file in your copy of the archive, or with
-its URL. `from_index` also reads the supplemental index beside the index, here
-`GO_0017_supplemental_index.lbl`, which must exist. It returns an iterator, which builds
+Replace each path with the location of the file, or with its URL. `from_index` also
+reads the supplemental index beside the index, here `GO_0017_supplemental_index.lbl`,
+which must exist. It returns an iterator, which builds
 each image's Snapshot when the loop reaches it; `list()` builds them all at once.
 
 # Documentation

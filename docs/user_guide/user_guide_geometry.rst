@@ -11,9 +11,8 @@ cadence covers exactly that interval, centered on ``IMAGE_TIME``. Where both lab
 the time, the PDS3 label's value is used (see :doc:`user_guide_metadata`). An exposure
 of zero gives a Snapshot whose exposure is zero.
 
-Some calibration frames of GO_0002 and GO_0003 have no time. Their label writes
-``IMAGE_TIME = UNK``, and their header writes either -32768 as the year (48 frames, all
-in GO_0002) or 0 for all six time fields (29 frames, 22 in GO_0002 and 7 in GO_0003).
+Some calibration frames have no time. Their label writes ``IMAGE_TIME = UNK``, and
+their header writes either -32768 as the year or 0 for all six time fields.
 When no label read gives ``IMAGE_TIME``, or an index row gives it as a placeholder such
 as ``UNK``, the exposure starts at the time that
 :meth:`~host_galileo.oops.ssi.GalileoSSI.tstart_from_sclk` derives from the spacecraft

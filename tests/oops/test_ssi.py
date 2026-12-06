@@ -15,9 +15,10 @@ import julian
 import numpy as np
 import oops
 import pytest
-from conftest import (EXPOSURE_MS, IMAGE_TIME, SCLK_COUNT, SSI_DISTORTION,
-                      SSI_FOCAL_LENGTH, SSI_PIXEL_SIZE, SSI_PIXELS, SUMMED_PIXELS,
-                      FakeSpice, FakeSpiceDB, fake_scs2e, image_array, label_dict)
+from conftest import (EXPOSURE_MS, IMAGE_TIME, SCLK_COUNT, SCLK_STOP_COUNT,
+                      SSI_DISTORTION, SSI_FOCAL_LENGTH, SSI_PIXEL_SIZE, SSI_PIXELS,
+                      SUMMED_PIXELS, FakeSpice, FakeSpiceDB, fake_scs2e, image_array,
+                      label_dict)
 
 import host_galileo
 import host_galileo.oops
@@ -367,7 +368,8 @@ def test_snapshot_keeps_a_zero_exposure() -> None:
 @pytest.mark.parametrize(('name', 'expected'), [
     ('host', 'Galileo'), ('instrument', 'SSI'), ('filter', 'VIOLET'),
     ('observation_id', 'G1GSGLOBAL02'), ('label_target', 'GANYMEDE'),
-    ('spacecraft_clock_start_count', SCLK_COUNT), ('window', [1, 0, 400, 392]),
+    ('spacecraft_clock_start_count', SCLK_COUNT),
+    ('spacecraft_clock_stop_count', SCLK_STOP_COUNT), ('window', [1, 0, 400, 392]),
     ('full_fov', False), ('spice_frame_name', 'GLL_SCAN_PLATFORM'),
     ('spice_frame_id', -77001), ('ck_object_id', -77001), ('ck_sclk_id', -77),
     ('spice_frame_is_frozen', False),
@@ -394,6 +396,7 @@ def test_snapshot_ck_ids_agree_with_spice() -> None:
     ('FILTER_NAME', 'filter'), ('TARGET_NAME', 'label_target'),
     ('OBSERVATION_ID', 'observation_id'),
     ('SPACECRAFT_CLOCK_START_COUNT', 'spacecraft_clock_start_count'),
+    ('SPACECRAFT_CLOCK_STOP_COUNT', 'spacecraft_clock_stop_count'),
 ])
 def test_snapshot_leaves_out_the_subfield_of_a_missing_item(item: str, name: str) -> None:
     assert name not in snapshot(**{item: None}).subfields

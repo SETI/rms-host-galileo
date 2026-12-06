@@ -47,7 +47,7 @@ the clock count, keep their own names, since no PDS3 item holds them, and so do
 
 Where only one label gives an item, its value is used. Where both give it, the item
 always takes its value from the same label, for every image. Each choice rests on a
-comparison of the two labels of all 14,672 SSI products, and on checks against SPICE:
+comparison of the two labels of every SSI product, and on checks against SPICE:
 
 .. list-table::
    :header-rows: 1
@@ -80,16 +80,16 @@ comparison of the two labels of all 14,672 SSI products, and on checks against S
        parent image, while the header gives each image's own.
    * - ``CENTRAL_BODY_DISTANCE``
      - PDS3 label
-     - The label is nearer the SPICE value in most of the images of the Earth flybys,
-       and for an image of the Moon it gives the distance of the Earth, the planet that
-       the Moon orbits, where the header gives that of the Moon itself. The header is
-       nearer in most images of the Jupiter tour, where the label is off by a median
-       of only 64 km.
+     - The label is nearer the SPICE value for the images of the Earth flybys, and for an
+       image of the Moon it gives the distance of the Earth, the planet that the Moon
+       orbits, where the header gives that of the Moon itself. The header is nearer for
+       the images of the Jupiter tour, where the label is off by a median of only
+       64 km.
    * - ``COMPRESSION_TYPE``
      - PDS3 label
      - Where the two differ, the header says ``BARC INFORMATION PRESERVING`` and the
-       label ``BARC RATE CONTROL``, and most of these images have truncated samples,
-       which only rate control produces.
+       label ``BARC RATE CONTROL``, and images with truncated samples, which only
+       rate control produces, show the label right.
    * - ``TARGET_NAME``
      - PDS3 label
      - The labels correct the header. For example, they name the target of a ring
@@ -141,7 +141,8 @@ Three subfields hold the metadata:
 ``label_dict``
     The PDS3 label as its parser gives it, as a dictionary, present only when the label
     was read, except that each time is a string, the text that the label writes, such
-    as ``1996-06-03T17:05:38.015Z``. It includes the extra keys that the parser adds
+    as ``1996-06-03T17:05:38.015Z``, and that a keyword whose value is None, such as
+    ``END``, is left out. It includes the extra keys that the parser adds
     beside a time: ``IMAGE_TIME_fmt``, the time as the parser formats it, without the
     final ``Z``, ``IMAGE_TIME_day``, the days since January 1, 2000, and
     ``IMAGE_TIME_sec``, the seconds since the start of that day. The
@@ -151,11 +152,11 @@ Three subfields hold the metadata:
 
 ``header_dict``
     The VICAR header as the VICAR reader gives it, as a dictionary, present only when
-    the image file was read. A keyword that occurs more than once is keyed by its name
-    and its occurrence, counted from 0, such as ``('TASK', 1)``. When the host reads the
-    image array, the reader replaces the header's ``HOST`` and ``BHOST`` with those of
-    the machine that reads the file; an astrometry read of the image file gives them as
-    the file writes them.
+    the image file was read, without a keyword whose value is None. A keyword that
+    occurs more than once is keyed by its name and its occurrence, counted from 0, such
+    as ``('TASK', 1)``. When the host reads the image array, the reader replaces the
+    header's ``HOST`` and ``BHOST`` with those of the machine that reads the file; an
+    astrometry read of the image file gives them as the file writes them.
 
 Subfields
 =========
@@ -171,10 +172,10 @@ file has these subfields:
    * - ``host``, ``instrument``
      - ``"Galileo"`` and ``"SSI"``.
    * - ``filter``, ``label_target``, ``observation_id``,
-       ``spacecraft_clock_start_count``
-     - ``FILTER_NAME``, ``TARGET_NAME``, ``OBSERVATION_ID``, and
-       ``SPACECRAFT_CLOCK_START_COUNT`` from ``dict``, each present only if ``dict``
-       has the item.
+       ``spacecraft_clock_start_count``, ``spacecraft_clock_stop_count``
+     - ``FILTER_NAME``, ``TARGET_NAME``, ``OBSERVATION_ID``,
+       ``SPACECRAFT_CLOCK_START_COUNT``, and ``SPACECRAFT_CLOCK_STOP_COUNT`` from
+       ``dict``, each present only if ``dict`` has the item.
    * - ``time_from_sclk``
      - True if no label read gives ``IMAGE_TIME``, so that the time comes from the
        spacecraft clock count (see :doc:`user_guide_geometry`).
@@ -201,8 +202,8 @@ mission phase, or of every planet with ``return_all_planets=True`` (see
 is not listed. With a ``frame`` override, no C kernel is listed, because the pointing
 does not come from one.
 
-The spacecraft clock count
-==========================
+The spacecraft clock counts
+===========================
 
 ``spacecraft_clock_start_count`` is the count of the spacecraft clock that names the
 frame in which the image was read out. It is written as the PDS3 label writes it,
@@ -215,3 +216,8 @@ also gives the finer fields, ``MOD10`` and ``MOD8``, which keep their own names 
 The supplemental index writes the count in the form ``RRRRRRRR:MM:S:T``, with the
 mod-10 and mod-8 fields as well, but the merged row of an index keeps the index's form
 (see :doc:`user_guide_index`).
+
+``spacecraft_clock_stop_count`` is the count at the end of the exposure, from
+``SPACECRAFT_CLOCK_STOP_COUNT``, in the form of the source that gives it: ``RRRRRRRR.MM``
+in a PDS3 label, and ``RRRRRRRR:MM:S:T`` in the supplement of an index. The VICAR
+header does not give it, so an image file read alone has no such subfield.
