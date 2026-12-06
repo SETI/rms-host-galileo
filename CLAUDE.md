@@ -2,10 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-`rms-host-galileo` is the Galileo host plug-in for `oops` (rms-oops). It is a port of
-`rms-oops/src/oops/hosts/galileo/` to the newer `oops.Host` / `oops.host` API, part of
-splitting the mission hosts out of rms-oops (see the sibling `rms-host-cassini`). SSI is
-ported.
+`rms-host-galileo` is the Galileo host plug-in for `oops` (rms-oops). It is built on the
+`oops.Host` / `oops.host` API, as one of the mission hosts that live outside rms-oops (see
+the sibling `rms-host-cassini`). It supports the SSI instrument.
 
 ## Standards
 
@@ -30,7 +29,7 @@ and keep them in step with rms-host-cassini. The rules' references to the two pu
   `.github/workflows/run-tests.yml` runs the same set. `scripts/setup-venv.sh` builds the
   `venv/` that the scripts expect; set `VENV` to use another.
 - The host needs the `oops.Host` support methods of the rms-oops host contract
-  (`_index_rows`, `_set_path_attributes`, the new `_apply_overrides`), which are not
+  (`_index_rows`, `_set_path_attributes`, `_apply_overrides`), which are not
   released yet, so `pyproject.toml` installs rms-oops from that PR branch through a git
   URL. Restore a version floor once rms-oops is released.
 - The type information is published in two stubs: `host_galileo/__init__.pyi` declares
@@ -47,8 +46,8 @@ and keep them in step with rms-host-cassini. The rules' references to the two pu
 - `docs/conf.py` resolves the short class names in docstrings (`FCPath`, `Observation`,
   ...) through intersphinx with `_SHORT_NAMES`. Add a name there when a nitpicky build
   reports a class from another RMS package.
-- Coverage must stay at or above 65% (`fail_under` in `pyproject.toml`, and the project and
-  patch targets in `codecov.yml`); it is at 100%. The ubuntu / Python 3.13 CI job uploads
+- Coverage must stay at 100% (`fail_under` in `pyproject.toml`, and the project and
+  patch targets in `codecov.yml`). The ubuntu / Python 3.13 CI job uploads
   to Codecov and fails if the upload fails. The upload authenticates through GitHub OIDC
   (`use_oidc`), so it needs no `CODECOV_TOKEN` secret.
 - Tests never touch SPICE kernels or spicedb. `tests/oops/conftest.py` replaces them with
@@ -58,7 +57,7 @@ and keep them in step with rms-host-cassini. The rules' references to the two pu
   the oops Path and Frame registries, caches, and each class's waypoint and wayframe
   pools for every test, as rms-host-new-horizons does, until oops has one helper for it.
   The writers at the end of the conftest build small synthetic products (a VICAR image
-  and its PDS3 label) and an index with its supplement; no test reads archive files, and
+  and its PDS3 label) and an index with its supplement; no test reads files outside the repository, and
   the cut-down files in `test_files` are part of the repository.
 
 ## Architecture gotchas
@@ -83,7 +82,7 @@ and keep them in step with rms-host-cassini. The rules' references to the two pu
   `astrometry` is True the image file that `^IMAGE` names is found case-tolerantly
   through oops's `_resolve_pds3_filename` and read. One `VicarImage` read gives both the
   header and the array, laid out by the VICAR header, never by the record in `^IMAGE`
-  (52 GO_0019 labels put it one record early). The header is read with the loose VICAR
+  (a label may put it one record early). The header is read with the loose VICAR
   reader (`strict=False`).
 - Every label and image read of `from_file()` goes through `_read_product()`, which turns
   each failure to read or interpret either file into `PdsHostError`, `VicarHostError` or
@@ -103,7 +102,8 @@ and keep them in step with rms-host-cassini. The rules' references to the two pu
   that `_RULES` names for an item both give, or the label for an item without a rule.
   Each rule carries its evidence and cites the label-differences issue
   (SETI/rms-host-galileo#41), which stays open. `label_dict` and `header_dict` are the
-  parsers' dictionaries as they come, except for the times.
+  parsers' dictionaries as they come, except for the times and the keys whose value is
+  None (such as the label's `END`), which are left out.
 - No value in `dict`, `label_dict` or `header_dict` is a `datetime`. A label time is the
   exact text the label writes, from its `_source` entry, through `_galileo._label_dict()`
   (the same approach as rms-host-cassini's `_label_dict`: sequences, sets and nested
