@@ -194,13 +194,12 @@ file has these subfields:
        ``label_abspath``
      - The image file and the PDS3 label (see :doc:`user_guide_files`).
 
-``spice_kernels`` lists the kernels, among those that the host loaded through the SPICE
+``spice_kernels`` lists the kernels, among those that the host loaded from the SPICE
 database (see :doc:`user_guide_setup`), that apply to the observation: those that cover
 its time, those of the spacecraft and its camera, and those of the target of the
 mission phase, or of every planet with ``return_all_planets=True`` (see
-:doc:`user_guide_files`). A kernel of the fixed set that the database did not also load
-is not listed. With a ``frame`` override, no C kernel is listed, because the pointing
-does not come from one.
+:doc:`user_guide_files`). With a ``frame`` override, no C kernel is listed, because the
+pointing does not come from one.
 
 The spacecraft clock counts
 ===========================

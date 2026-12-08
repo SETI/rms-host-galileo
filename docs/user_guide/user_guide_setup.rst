@@ -33,23 +33,23 @@ The kernels and the database are the ones that OOPS itself uses. The
 `rms-oops README <https://github.com/SETI/rms-oops#environment-variables>`_ describes
 these variables and the ``SPICE`` directory of ``$OOPS_RESOURCES`` that holds them.
 
-The host loads its kernels in two ways. From the database, it chooses the ephemerides
-of the planets and their moons for the whole mission, from the launch on 1989 October
-18 to 2003 September 21, together with the instrument, frame, and clock kernels of the
-spacecraft and its camera. It also reads a fixed set of files by their paths in the
-``SPICE_PATH`` directory, whether or not the database lists them:
+The host chooses all of its kernels from the database, for the whole mission, from the
+launch on 1989 October 18 to 2003 September 21:
 
-- the leap-second kernel ``General/LSK/naif0012.tls``;
-- the spacecraft clock kernel ``Galileo/SCLK/mk00062a.tsc``;
-- the SSI instrument kernel ``Galileo/IK/gll36001.ti`` and the frame kernel
-  ``Galileo/FK/gll_v0.tf``;
-- the planetary ephemerides ``de421.bsp`` and ``de432s.bsp`` and the spacecraft's
-  ephemerides, in ``Galileo/SPK``;
-- the C kernels of the scan platform, which carries the camera, in ``Galileo/CK``.
+- the latest leap-second kernel;
+- the ephemerides of the planets and their moons;
+- the spacecraft clock kernel, the frame kernel, and the SSI instrument kernel;
+- the spacecraft's ephemerides, from the kernels that the database names ``GAL-SPK``;
+- the C kernels of the scan platform, which carries the camera: those named ``GAL-CK``,
+  reconstructed from telemetry, and those named ``GAL-CK-PREDICTED``, made in advance
+  from the planned pointing.
 
-The fixed set is loaded after the kernels chosen from the database, so where a kernel of
-each covers the same body at the same time, SPICE uses the one from the fixed set.
-Importing the package loads no kernels.
+Where two of the spacecraft's ephemeris kernels cover the same time, the host uses the
+one that the database gives the higher load priority, or the later release of two with
+the same priority. The reconstructed C kernels give the pointing wherever they cover
+the time of an image, and the predicted ones give it elsewhere. If the database lacks
+these kernels for part of the mission, images of that period have no spacecraft
+position or no pointing. Importing the package loads no kernels.
 
 Registering the host
 ====================
@@ -84,8 +84,9 @@ opening the first image. It takes three keyword arguments:
 
 ``asof``
     A date, such as ``'2010-01-01'``. Only the kernels of the database that existed
-    before that date are used. The fixed set described above is loaded whatever the
-    date.
+    before that date are used. If none of the kernels of one kind was released by that
+    date, those kernels are chosen as if no date were given. The reconstructed and the
+    predicted C kernels count as two kinds.
 
 ``irregulars``
     True, the default, to define the irregular moons of the giant planets; False to
