@@ -306,7 +306,7 @@ def write_text(path: pathlib.Path, lines: list[str]) -> pathlib.Path:
 
 IMAGE_TIME = '1996-06-26T08:46:04.890Z'
 SCLK_COUNT = '03496321.00'
-SCLK_STOP_COUNT = '03496321:87:0:0'
+SCLK_STOP_COUNT = '03496321.87'
 EXPOSURE_MS = 262.5
 
 # The label of GO_0017/G1/GANYMEDE/C0349632100R, reduced to the keywords the host reads
