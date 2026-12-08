@@ -146,7 +146,7 @@ and keep them in step with rms-host-cassini. The rules' references to the two pu
   (`_TARGET_NAME_REPAIRS`, `_TARGET_STARS`).
 - Running anything needs SPICE kernels, every one of them chosen through `spicedb`
   (`SPICE_PATH`, or `$OOPS_RESOURCES/SPICE`, plus `SPICE_SQLITE_DB_NAME`), from a SPICE
-  database that lists the Galileo kernel sets above (SETI/rms-oops#264). `spicedb`
+  database that lists the Galileo kernel sets above. `spicedb`
   currently ships inside rms-oops.
 
 ## Repo etiquette
