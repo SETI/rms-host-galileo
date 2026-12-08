@@ -1080,7 +1080,9 @@ class GalileoSSI(oops.Host):
                 (5) is always defined, because the spacecraft path is relative to it,
                 so a list without 5 gets 5 added; the list given is not changed.
             asof (str, optional): Only use SPICE kernels that existed before this date;
-                None to ignore.
+                None to ignore. Where the SPICE database lists no kernel of a kind
+                released by the date, the kernels of that kind are chosen as without a
+                date.
             irregulars (bool, optional): True to include the irregular satellites; False
                 otherwise.
 
@@ -1151,7 +1153,7 @@ class GalileoSSI(oops.Host):
         GalileoSSI._FOVS = fovs
 
         # Load kernels
-        _Galileo.load_kernels()
+        _Galileo.load_kernels(asof=asof)
 
         # Define star HD 151288, a target not in the default catalog
         ra = 15*(16 + 45/60 + 6.3505410601/3600)    # 16 45 06.3505410601 in Simbad

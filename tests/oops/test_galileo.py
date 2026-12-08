@@ -14,7 +14,6 @@ from conftest import (RIM_SECONDS, SCLK_EPOCH, FakeKernel, FakeSpice, FakeSpiceD
 from oops.body import Body
 from pdsparser import Pds3Label
 
-import host_galileo.oops._galileo as galileo_module
 from host_galileo.oops._galileo import TIMELINE, _Galileo, _label_dict
 
 ##########################################################################################
@@ -99,22 +98,55 @@ def test_reset_clears_state() -> None:
 ##########################################################################################
 
 
-def test_load_kernels_furnishes_the_fixed_set(fake_spice: FakeSpice) -> None:
+_MISSION = ('1989-10-18', '2003-09-21')
+_CLOCK_KERNEL = [((-77,), {'types': 'SCLK', 'asof': None})]
+
+
+def test_load_kernels_furnishes_the_database_sets(fake_spicedb: FakeSpiceDB) -> None:
     _Galileo.load_kernels()
-    assert fake_spice.furnished == [_Galileo.SCLK_KERNEL, *galileo_module._KERNELS]
+    assert fake_spicedb.named('furnish_inst') == _CLOCK_KERNEL
+    assert fake_spicedb.named('furnish_spk') == [
+        ((-77,), {'name': 'GAL-SPK%', 'time': _MISSION, 'asof': None})]
+    assert fake_spicedb.named('furnish_ck') == [
+        ((-77,), {'name': 'GAL-CK-PREDICTED', 'time': _MISSION, 'asof': None}),
+        ((-77,), {'name': 'GAL-CK', 'time': _MISSION, 'asof': None})]
 
 
-def test_load_sclk_furnishes_the_clock_kernel_once(fake_spice: FakeSpice) -> None:
+def test_load_kernels_formats_asof(fake_spicedb: FakeSpiceDB) -> None:
+    _Galileo.load_kernels(asof='2000-02-03')
+    for name in ('furnish_inst', 'furnish_spk', 'furnish_ck'):
+        assert fake_spicedb.named(name)[0][1]['asof'] == '2000-02-03T00:00:00'
+
+
+def test_load_kernels_takes_every_c_kernel_of_a_set_if_asof_selects_none(
+        fake_spicedb: FakeSpiceDB) -> None:
+    fake_spicedb.ck_failures = 1
+    _Galileo.load_kernels(asof='1990-01-01')
+    asof = '1990-01-01T00:00:00'
+    assert fake_spicedb.named('furnish_ck') == [
+        ((-77,), {'name': 'GAL-CK-PREDICTED', 'time': _MISSION, 'asof': asof}),
+        ((-77,), {'name': 'GAL-CK-PREDICTED', 'time': _MISSION}),
+        ((-77,), {'name': 'GAL-CK', 'time': _MISSION, 'asof': asof})]
+
+
+def test_load_kernels_raises_without_c_kernels(fake_spicedb: FakeSpiceDB) -> None:
+    fake_spicedb.ck_failures = 2
+    with pytest.raises(ValueError, match='no results found matching query'):
+        _Galileo.load_kernels()
+
+
+def test_load_sclk_furnishes_the_clock_kernel_once(fake_spice: FakeSpice,
+                                                   fake_spicedb: FakeSpiceDB) -> None:
     _Galileo.load_sclk()
     _Galileo.load_sclk()
-    assert fake_spice.furnished == ['Galileo/SCLK/mk00062a.tsc']
+    assert fake_spicedb.named('furnish_inst') == _CLOCK_KERNEL
     assert fake_spice.leap_seconds == 1
 
 
-def test_tdb_from_sclk_needs_no_initializer(fake_spice: FakeSpice) -> None:
+def test_tdb_from_sclk_needs_no_initializer(fake_spicedb: FakeSpiceDB) -> None:
     assert _Galileo.tdb_from_sclk('00030612.00') == fake_scs2e(-77, '30612:0:0:0')
     assert not _Galileo.initialized
-    assert fake_spice.furnished == ['Galileo/SCLK/mk00062a.tsc']
+    assert fake_spicedb.named('furnish_inst') == _CLOCK_KERNEL
 
 
 @pytest.mark.parametrize('count', ['00030612:00:0:0', '30612.0', '30612', ' 00030612.00 ',

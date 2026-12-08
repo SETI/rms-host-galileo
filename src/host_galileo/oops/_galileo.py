@@ -3,10 +3,10 @@
 ##########################################################################################
 """The Galileo mission support shared by the instrument hosts, and the label text reader.
 
-``_Galileo`` holds the mission's SPICE kernel handling: the fixed kernel list, the
-spacecraft clock conversion, the instrument kernels, and the list of kernels that apply
-to an observation. ``_label_dict`` and its helpers read a parsed PDS3 label with each
-date and time as the label writes it.
+``_Galileo`` holds the mission's SPICE kernel handling: the kernels that it selects from
+the SPICE database, the spacecraft clock conversion, the instrument kernels, and the list
+of kernels that apply to an observation. ``_label_dict`` and its helpers read a parsed
+PDS3 label with each date and time as the label writes it.
 """
 
 import datetime as dt
@@ -22,7 +22,6 @@ import oops
 
 from oops.body import Body
 from pdsparser import Pds3Label
-from spicedb   import get_spice_filecache_prefix
 
 # Mission targets, rough time divisions
 TIMELINE = [
@@ -38,80 +37,6 @@ TIMELINE = [
 for _phase in TIMELINE:
     _phase['ET'] = julian.tdb_from_tai(julian.tai_from_iso(_phase['UTC']))
 
-# The fixed set of kernels furnished by _Galileo.load_kernels(), relative to the SPICE
-# file cache prefix
-_KERNELS = [
-    'General/LSK/naif0012.tls',
-    'Galileo/IK/gll36001.ti',
-    'Galileo/FK/gll_v0.tf',
-    'Galileo/SPK/de421.bsp',
-    'Galileo/SPK/de432s.bsp',
-    'Galileo/CK/ckc03b_plt.bc',
-    'Galileo/CK/ckc09b_plt.bc',
-    'Galileo/CK/ckc10b_plt.bc',
-    'Galileo/CK/ckc20f_plt.bc',
-    'Galileo/CK/ckc21f_plt.bc',
-    'Galileo/CK/ckc22f_plt.bc',
-    'Galileo/CK/ckc23f_plt.bc',
-    'Galileo/CK/ckc30f_plt.bc',
-    'Galileo/CK/cke04b_plt.bc',
-    'Galileo/CK/cke06b_plt.bc',
-    'Galileo/CK/cke11b_plt.bc',
-    'Galileo/CK/cke12f_plt.bc',
-    'Galileo/CK/cke14f_plt.bc',
-    'Galileo/CK/cke15f_plt.bc',
-    'Galileo/CK/cke16f_plt.bc',
-    'Galileo/CK/cke17f_plt.bc',
-    'Galileo/CK/cke18f_plt.bc',
-    'Galileo/CK/cke19f_plt.bc',
-    'Galileo/CK/cke26f_plt.bc',
-    'Galileo/CK/ckg01b_plt.bc',
-    'Galileo/CK/ckg02b_plt.bc',
-    'Galileo/CK/ckg07b_plt.bc',
-    'Galileo/CK/ckg08b_plt.bc',
-    'Galileo/CK/ckg28f_plt.bc',
-    'Galileo/CK/ckg29f_plt.bc',
-    'Galileo/CK/cki24f_plt.bc',
-    'Galileo/CK/cki25f_plt.bc',
-    'Galileo/CK/cki27f_plt.bc',
-    'Galileo/CK/cki31f_plt.bc',
-    'Galileo/CK/cki32f_plt.bc',
-    'Galileo/CK/ckj0cav3_plt.bc',
-    'Galileo/CK/ckj0cduh_plt.bc',
-    'Galileo/CK/ckj0cv3_plt.bc',
-    'Galileo/CK/ckj0eav3_plt.bc',
-    'Galileo/CK/ckj0ebv3_plt.bc',
-    'Galileo/CK/ckj0ecv3_plt.bc',
-    'Galileo/CK/ckjaap_plt.bc',
-    'Galileo/CK/ckjaav3_plt.bc',
-    'Galileo/CK/ckjabp_plt.bc',
-    'Galileo/CK/ckjabv3_plt.bc',
-    'Galileo/CK/gll_plt_pre_1990_v00.bc',
-    'Galileo/CK/gll_plt_pre_1991_v00.bc',
-    'Galileo/CK/gll_plt_pre_1992_v00.bc',
-    'Galileo/CK/gll_plt_pre_1993_v00.bc',
-    'Galileo/CK/gll_plt_pre_1994_v00.bc',
-    'Galileo/CK/gll_plt_pre_1995_v00.bc',
-    'Galileo/CK/gll_plt_pre_1996_v00.bc',
-    'Galileo/CK/gll_plt_pre_1997_v00.bc',
-    'Galileo/CK/gll_plt_pre_1998_v00.bc',
-    'Galileo/CK/gll_plt_pre_1999_v00.bc',
-    'Galileo/CK/gll_plt_pre_2000_v00.bc',
-    'Galileo/CK/gll_plt_pre_2001_v00.bc',
-    'Galileo/SPK/de421.bsp',
-    'Galileo/SPK/de432s.bsp',
-    'Galileo/SPK/gll_951120_021126_raj2007.bsp',
-    'Galileo/SPK/gll_951120_021126_raj2021.bsp',
-    'Galileo/SPK/s000131a.bsp',
-    'Galileo/SPK/s000615a.bsp',
-    'Galileo/SPK/s020128a.bsp',
-    'Galileo/SPK/s030916a.bsp',
-    'Galileo/SPK/s960730a.bsp',
-    'Galileo/SPK/s970311a.bsp',
-    'Galileo/SPK/s971125a.bsp',
-    'Galileo/SPK/s980326a.bsp',
-]
-
 
 class _Galileo:
     """An instance-free class to hold Galileo-specific parameters.
@@ -122,7 +47,6 @@ class _Galileo:
         MONTHS (int): The number of equal "months" into which the mission is divided for
             the purpose of loading kernels.
         SPACECRAFT_ID (int): The NAIF ID of the Galileo spacecraft.
-        SCLK_KERNEL (str): The spacecraft clock kernel, relative to the SPICE root.
         TDB0 (float): The mission start time in seconds TDB.
         TDB1 (float): The mission stop time in seconds TDB.
         DTDB (float): The duration of one "month" in seconds.
@@ -149,7 +73,6 @@ class _Galileo:
     MONTHS = 167        # 14 years * 12 months/year - 1 month
 
     SPACECRAFT_ID = -77
-    SCLK_KERNEL = 'Galileo/SCLK/mk00062a.tsc'
 
     TDB0 = julian.tdb_from_tai(julian.tai_from_iso(START_TIME))
     TDB1 = julian.tdb_from_tai(julian.tai_from_iso(STOP_TIME))
@@ -161,9 +84,10 @@ class _Galileo:
     # period October 18, 1989 to September 21, 2003 up into "months" of equal length.
     # Given any TDB, we quickly determine the month within which it falls. Each month is
     # associated with a list of kernels that should be loaded whenever information is
-    # needed about any time within that month +/- 12 hours. Galileo does not yet use this
-    # mechanism: initialize() leaves the monthly lists empty and load_kernels() furnishes
-    # a fixed set of kernels instead.
+    # needed about any time within that month +/- 12 hours. Galileo does not use this
+    # mechanism: initialize() leaves the monthly lists empty and marks every month loaded,
+    # and load_kernels() furnishes the spacecraft's SP and C kernels for the whole mission
+    # at once.
 
     CK_LOADED = np.zeros(MONTHS, dtype='bool')      # True if month was loaded
     CK_LIST   = np.empty(MONTHS, dtype='object')    # Kernels needed by month
@@ -219,11 +143,11 @@ class _Galileo:
 
         spicedb.open_db()
 
-        # This means no SPK will ever be loaded; handling is manual
+        # No SPK is loaded by month; load_kernels() furnishes them for the whole mission
         _Galileo.initialize_kernels([], _Galileo.SPK_LIST)
         _Galileo.SPK_LOADED = np.ones(_Galileo.MONTHS, dtype='bool')
 
-        # This means no CK will ever be loaded; handling is manual
+        # No CK is loaded by month; load_kernels() furnishes them for the whole mission
         _Galileo.initialize_kernels([], _Galileo.CK_LIST)
         _Galileo.CK_LOADED = np.ones(_Galileo.MONTHS, dtype='bool')
 
@@ -251,21 +175,66 @@ class _Galileo:
         _Galileo.sclk_loaded = False
 
     @staticmethod
-    def load_kernels():
-        """Furnish the fixed set of SPICE kernels needed by the Galileo mission."""
+    def load_kernels(asof=None):
+        """Furnish the clock kernel and the spacecraft's SP and C kernels.
 
-        _Galileo.load_sclk()
+        All three come from the SPICE database, each over the whole mission: the clock
+        kernel through :meth:`load_sclk`, the SP kernels of the GAL-SPK sets, and the C
+        kernels of the predicted set, GAL-CK-PREDICTED, and then of the reconstructed
+        set, GAL-CK. spicedb furnishes the kernels of one query in the order of their load
+        priorities and release dates, and a kernel furnished later takes precedence where
+        two cover the same time, so the reconstructed C kernels take precedence over the
+        predicted ones, and the predicted ones give the pointing in the gaps of the
+        reconstructed ones.
 
-        paths = get_spice_filecache_prefix().retrieve(_KERNELS)
-        for path in paths:
-            cspyce.furnsh(path)
+        Parameters:
+            asof (str, optional): Only use kernels released by this date, in ISO date or
+                date-time format; None for the latest. Where no SP kernel or clock kernel
+                was released by the date, spicedb uses them as without a date; where no
+                C kernel of a set was, every C kernel of that set is furnished, as without
+                a date.
+        """
+
+        if asof is not None:
+            (day, sec) = julian.day_sec_from_iso(asof)
+            asof = julian.ymdhms_format_from_day_sec(day, sec)
+
+        _Galileo.load_sclk(asof)
+
+        time = (_Galileo.START_TIME, _Galileo.STOP_TIME)
+        spicedb.open_db()
+        spicedb.furnish_spk(_Galileo.SPACECRAFT_ID, name='GAL-SPK%', time=time, asof=asof)
+
+        # Each C kernel set has its own query, because spicedb leaves out a kernel whose
+        # whole span the higher-priority kernels of the same query cover. The spans of
+        # the reconstructed kernels cover those of the predicted kernels of 1998 and
+        # 2000, but the reconstructed files have gaps, such as 1998-03-29 00:38 during
+        # E14, which only the predicted kernels fill.
+        for name in ('GAL-CK-PREDICTED', 'GAL-CK'):
+
+            # spicedb relaxes a date that selects no SP kernel but raises ValueError for
+            # one that selects no C kernel, so that set is then chosen as without a date.
+            # Without a date, this raises the same error again.
+            try:
+                spicedb.furnish_ck(_Galileo.SPACECRAFT_ID, name=name, time=time,
+                                   asof=asof)
+            except ValueError:
+                spicedb.furnish_ck(_Galileo.SPACECRAFT_ID, name=name, time=time)
+
+        spicedb.close_db()
 
     @staticmethod
-    def load_sclk():
+    def load_sclk(asof=None):
         """Furnish the leap-second and Galileo spacecraft clock kernels if not yet loaded.
 
         Unlike :meth:`initialize`, this loads nothing else, so a clock conversion costs
-        two text kernels rather than the full mission kernel set.
+        two text kernels rather than the full mission kernel set. The clock kernel is the
+        latest that the SPICE database lists for the spacecraft.
+
+        Parameters:
+            asof (str, optional): Only use a clock kernel released by this date, in the
+                format "yyyy-mm-ddThh:mm:ss"; None for the latest. If none was released
+                by the date, spicedb uses the latest.
         """
 
         if _Galileo.sclk_loaded:
@@ -273,8 +242,9 @@ class _Galileo:
 
         oops.spice.load_leap_seconds()
 
-        path = get_spice_filecache_prefix().retrieve(_Galileo.SCLK_KERNEL)
-        cspyce.furnsh(path)
+        spicedb.open_db()
+        spicedb.furnish_inst(_Galileo.SPACECRAFT_ID, types='SCLK', asof=asof)
+        spicedb.close_db()
 
         _Galileo.sclk_loaded = True
 

@@ -192,7 +192,7 @@ def test_initialize_loads_the_mission(fake_spice: FakeSpice,
     assert fake_spicedb.named('furnish_inst')[0][1]['inst'] == ['SSI']
     assert fake_spicedb.named('select_inst')[0][1]['asof'] == '2000-01-01T00:00:00'
     assert GalileoSSI._INSTRUMENT_KERNEL is fake_spicedb.kernel_dict
-    assert fake_spice.furnished[0] == 'Galileo/SCLK/mk00062a.tsc'
+    assert fake_spicedb.named('furnish_ck')[0][1]['asof'] == '2000-01-01T00:00:00'
     assert GalileoSSI._initialized
 
 
@@ -334,9 +334,13 @@ def test_tstart_from_sclk_rejects_an_unknown_frame_duration() -> None:
         GalileoSSI.tstart_from_sclk(label_dict(FRAME_DURATION=5.))
 
 
-def test_tstart_from_sclk_loads_only_the_clock_kernels(fake_spice: FakeSpice) -> None:
+def test_tstart_from_sclk_loads_only_the_clock_kernels(
+        fake_spice: FakeSpice, fake_spicedb: FakeSpiceDB) -> None:
     GalileoSSI.tstart_from_sclk(label_dict())
-    assert fake_spice.furnished == [_Galileo.SCLK_KERNEL]
+    assert [name for (name, _, _) in fake_spicedb.calls
+            if name.startswith('furnish')] == ['furnish_inst']
+    assert fake_spicedb.named('furnish_inst') == [((-77,), {'types': 'SCLK',
+                                                            'asof': None})]
     assert fake_spice.leap_seconds == 1
     assert not GalileoSSI._initialized
 

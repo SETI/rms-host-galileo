@@ -23,7 +23,6 @@ import pytest
 import spicedb
 import vicar
 
-import host_galileo.oops._galileo as galileo_module
 from host_galileo.oops.ssi import GalileoSSI
 
 # Values from the SSI instrument kernel, gll36001.ti
@@ -106,6 +105,8 @@ class FakeSpiceDB:
         inst_kernels (list[FakeKernel]): Returned by `select_inst`.
         kernel_dict (dict): Returned by `as_dict`.
         used (list[str]): Returned by `used_basenames`.
+        ck_failures (int): The number of calls to `furnish_ck`, from the first, that
+            raise ValueError, as spicedb does when the query selects no kernel.
     """
 
     calls: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = field(default_factory=list)
@@ -113,6 +114,7 @@ class FakeSpiceDB:
         default_factory=lambda: [FakeKernel('gll36001.ti')])
     kernel_dict: dict[str, Any] = field(default_factory=ik_dict)
     used: list[str] = field(default_factory=lambda: ['gll36001.ti', 'mk00062a.tsc'])
+    ck_failures: int = 0
 
     def _record(self, func: str, /, *args: Any, **kwargs: Any) -> None:
         self.calls.append((func, args, kwargs))
@@ -140,6 +142,16 @@ class FakeSpiceDB:
         self._record('furnish_kernels', *args, **kwargs)
         return []
 
+    def furnish_spk(self, *args: Any, **kwargs: Any) -> list[str]:
+        self._record('furnish_spk', *args, **kwargs)
+        return []
+
+    def furnish_ck(self, *args: Any, **kwargs: Any) -> list[str]:
+        self._record('furnish_ck', *args, **kwargs)
+        if len(self.named('furnish_ck')) <= self.ck_failures:
+            raise ValueError('no results found matching query')
+        return []
+
     def as_dict(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
         self._record('as_dict', *args, **kwargs)
         return self.kernel_dict
@@ -154,18 +166,8 @@ class FakeSpiceDB:
 
 
 _SPICEDB_FUNCTIONS = ('open_db', 'close_db', 'select_inst', 'furnish_inst',
-                      'furnish_kernels', 'as_dict', 'as_names', 'used_basenames')
-
-
-class FakeFileCachePrefix:
-    """A stand-in for the SPICE FCPath prefix; `retrieve` returns paths unchanged."""
-
-    def __init__(self, retrieved: list[Any]) -> None:
-        self._retrieved = retrieved
-
-    def retrieve(self, paths: str | list[str]) -> str | list[str]:
-        self._retrieved.append(paths)
-        return paths
+                      'furnish_kernels', 'furnish_spk', 'furnish_ck', 'as_dict',
+                      'as_names', 'used_basenames')
 
 
 @dataclass
@@ -179,8 +181,6 @@ class FakeSpice:
         spice_paths (list[tuple[str, str]]): The (path ID, origin) of each SpicePath.
         type1_frames (list[tuple[str, int]]): The (frame ID, tick tolerance) of each
             SpiceType1Frame.
-        retrieved (list): The argument of each call to the SPICE prefix's `retrieve`.
-        furnished (list[str]): The path given to each call to `cspyce.furnsh`.
     """
 
     leap_seconds: int = 0
@@ -188,8 +188,6 @@ class FakeSpice:
         default_factory=list)
     spice_paths: list[tuple[str, str]] = field(default_factory=list)
     type1_frames: list[tuple[str, int]] = field(default_factory=list)
-    retrieved: list[Any] = field(default_factory=list)
-    furnished: list[str] = field(default_factory=list)
 
 
 @pytest.fixture(autouse=True)
@@ -209,10 +207,8 @@ def fake_spice(monkeypatch: pytest.MonkeyPatch) -> FakeSpice:
     Kernel-reading calls are replaced: time conversion uses julian, the clock conversion
     uses :func:`fake_scs2e`, the instrument kernel pool holds the SSI values, a SpicePath
     becomes a FixedPath at the origin, and a SpiceType1Frame becomes an identity Cmatrix
-    on J2000. The SPICE file cache returns paths without reading them, and
-    `cspyce.furnsh` only records the path. The Path and Frame registries, caches, and
-    waypoint and wayframe pools are copied so that paths and frames made by one test never
-    reach another.
+    on J2000. The Path and Frame registries, caches, and waypoint and wayframe pools are
+    copied so that paths and frames made by one test never reach another.
     """
 
     fake = FakeSpice()
@@ -236,15 +232,9 @@ def fake_spice(monkeypatch: pytest.MonkeyPatch) -> FakeSpice:
     def gdpool(name: str, start: int) -> list[float]:
         return _GDPOOL[name][start:]
 
-    def furnsh(path: str) -> None:
-        fake.furnished.append(path)
-
     monkeypatch.setattr(cspyce, 'str2et', julian.tdb_from_iso)
     monkeypatch.setattr(cspyce, 'scs2e', fake_scs2e)
     monkeypatch.setattr(cspyce, 'gdpool', gdpool)
-    monkeypatch.setattr(cspyce, 'furnsh', furnsh)
-    monkeypatch.setattr(galileo_module, 'get_spice_filecache_prefix',
-                        lambda: FakeFileCachePrefix(fake.retrieved))
     monkeypatch.setattr(oops.spice, 'load_leap_seconds', load_leap_seconds)
     monkeypatch.setattr(oops.Body, 'define_solar_system',
                         staticmethod(define_solar_system))
