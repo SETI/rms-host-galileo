@@ -587,7 +587,9 @@ class GalileoSSI(oops.Host):
                 been read.
             row_dicts (collections.abc.Iterable[dict[str, Any]], optional): The rows of
                 the index, each already merged with its supplement row. If they are given,
-                the tables are not read and `supplement` is not used.
+                the tables are not read and `supplement` is not used, but `supplement`
+                must still not be None. Each row is used as given, so its clock counts
+                have whatever form the caller wrote.
             full_fov (bool, optional): If True, each field of view covers the full image
                 rather than the cutout window. A cutout window that runs past the
                 format's FOV is clipped to it, as described for :meth:`from_file`.
@@ -969,8 +971,9 @@ class GalileoSSI(oops.Host):
             label_dict (collections.abc.Mapping[str, Any]): A PDS3 label of an SSI image,
                 as a dictionary, or a row of an SSI index merged with its supplement. It
                 must give SPACECRAFT_CLOCK_START_COUNT, in the label form "RRRRRRRR.MM"
-                or the SPICE form "RRRRRRRR:MM:S:T", and FRAME_DURATION in seconds.
-                EXPOSURE_TYPE, if absent, is taken as "NORMAL".
+                or the SPICE form "RRRRRRRR:MM:S:T", and FRAME_DURATION in seconds. A
+                count that is not text is converted to text first. EXPOSURE_TYPE, if
+                absent, is taken as "NORMAL".
 
         Returns:
             float: The start of the exposure in seconds TDB.
@@ -1007,7 +1010,7 @@ class GalileoSSI(oops.Host):
                 unsigned integer.
         """
 
-        count = dict_['SPACECRAFT_CLOCK_START_COUNT']
+        count = str(dict_['SPACECRAFT_CLOCK_START_COUNT']).strip()
         frame_duration = float(dict_['FRAME_DURATION'])
         nominal = min(_SHUTTER_DELAY, key=lambda key: abs(key - frame_duration))
         if abs(nominal - frame_duration) > _FRAME_DURATION_TOLERANCE:
@@ -1016,7 +1019,7 @@ class GalileoSSI(oops.Host):
 
         delay = _SHUTTER_DELAY[nominal]
         try:
-            phase1 = int(_SCLK_SEPARATORS.split(count.strip())[0]) < _PHASE2_FIRST_RIM
+            phase1 = int(_SCLK_SEPARATORS.split(count)[0]) < _PHASE2_FIRST_RIM
         except ValueError as err:
             raise oops.OopsValueError('invalid Galileo spacecraft clock count: '
                                       f'{count!r}') from err
