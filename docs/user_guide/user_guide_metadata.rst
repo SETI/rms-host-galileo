@@ -213,8 +213,10 @@ also gives the finer fields, ``MOD10`` and ``MOD8``, which keep their own names 
 ``dict``.
 
 The supplemental index writes the count in the form ``RRRRRRRR:MM:S:T``, with the
-mod-10 and mod-8 fields as well, but the merged row of an index keeps the index's form
-(see :doc:`user_guide_index`).
+mod-10 and mod-8 fields as well. A row of an index read with
+:meth:`~host_galileo.oops.ssi.GalileoSSI.from_index` has the supplement's form of the
+start count, so that its start and stop counts share a form, and the index's form only
+where the supplement gives no start count (see :doc:`user_guide_index`).
 
 ``spacecraft_clock_stop_count`` is the count at the end of the exposure, from
 ``SPACECRAFT_CLOCK_STOP_COUNT``, in the form of the source that gives it: ``RRRRRRRR.MM``

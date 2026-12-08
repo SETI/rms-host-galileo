@@ -9,8 +9,9 @@ from typing import Any
 
 import oops
 import pytest
-from conftest import (EXPOSURE_MS, INDEX_ROWS, SCLK_COUNT, SSI_PIXELS, SUPPLEMENT_ROWS,
-                      fake_scs2e, write_index, write_supplement, write_volume)
+from conftest import (EXPOSURE_MS, INDEX_ROWS, SCLK_COUNT, SCLK_STOP_COUNT, SSI_PIXELS,
+                      SUPPLEMENT_ROWS, fake_scs2e, write_index, write_supplement,
+                      write_volume)
 
 from host_galileo.oops.ssi import GalileoSSI
 
@@ -40,8 +41,8 @@ def test_from_index_row_snapshot(tmp_path: pathlib.Path) -> None:
     assert obs.texp == pytest.approx(EXPOSURE_MS / 1000.)
     assert obs.filter == 'VIOLET'
     assert obs.observation_id == 'G1GSGLOBAL02'
-    assert obs.spacecraft_clock_start_count == SCLK_COUNT
-    assert obs.spacecraft_clock_stop_count == '03496321:87:0:0'
+    assert obs.spacecraft_clock_start_count == '03496321:00:0:0'
+    assert obs.spacecraft_clock_stop_count == SCLK_STOP_COUNT
     assert obs.window == [1, 0, 400, 392]
 
 
@@ -70,10 +71,31 @@ def test_from_index_row_without_a_window(tmp_path: pathlib.Path) -> None:
     assert obs.fov is GalileoSSI._FOVS['IM8']
 
 
-def test_from_index_keeps_the_index_value_of_a_shared_column(
+def test_from_index_start_count_has_the_form_of_the_supplement(
         tmp_path: pathlib.Path) -> None:
     obs = list(GalileoSSI.from_index(write_volume(tmp_path)))[1]
-    assert obs.dict['SPACECRAFT_CLOCK_START_COUNT'] == SCLK_COUNT
+    assert obs.dict['SPACECRAFT_CLOCK_START_COUNT'] == '03496321:00:0:0'
+    assert obs.spacecraft_clock_start_count == '03496321:00:0:0'
+    assert obs.spacecraft_clock_stop_count == SCLK_STOP_COUNT
+
+
+def test_from_index_keeps_the_full_precision_of_the_supplement_start_count(
+        tmp_path: pathlib.Path) -> None:
+    write_index(tmp_path, INDEX_ROWS[1:2])
+    row = SUPPLEMENT_ROWS[1][:5] + ('03496321:00:4:5', SCLK_STOP_COUNT)
+    write_supplement(tmp_path, [row])
+    obs = next(GalileoSSI.from_index(tmp_path / 'GO_0017_index.lbl'))
+    assert obs.spacecraft_clock_start_count == '03496321:00:4:5'
+
+
+@pytest.mark.parametrize('start', ['', ' '])
+def test_from_index_keeps_the_index_start_count_where_the_supplement_gives_none(
+        tmp_path: pathlib.Path, start: str) -> None:
+    write_index(tmp_path, INDEX_ROWS[1:2])
+    write_supplement(tmp_path, [SUPPLEMENT_ROWS[1][:5] + (start, SCLK_STOP_COUNT)])
+    obs = next(GalileoSSI.from_index(tmp_path / 'GO_0017_index.lbl'))
+    assert obs.spacecraft_clock_start_count == SCLK_COUNT
+    assert obs.spacecraft_clock_stop_count == SCLK_STOP_COUNT
 
 
 def test_from_index_row_with_image_time_declared_null(tmp_path: pathlib.Path) -> None:

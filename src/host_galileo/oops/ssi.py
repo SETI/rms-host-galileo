@@ -126,6 +126,30 @@ _Inputs = collections.namedtuple('_Inputs', ['texp', 'tmid', 'sclk', 'fov', 'win
                                              'target', 'lightsource'])
 
 
+def _take_supplement_start(index_row, supplement_row):
+    """Copy the start clock count of a supplement row into its paired index row.
+
+    This is the check that `from_index` gives the pairing of rows: it never rejects a
+    pair, and its only effect is the copy, which makes the merged row's
+    SPACECRAFT_CLOCK_START_COUNT have the supplement's form. A supplement row that gives
+    no count (a declared null, or an empty text) leaves the index row's.
+
+    Parameters:
+        index_row (dict[str, Any]): The index row, which is changed.
+        supplement_row (dict[str, Any]): The supplement row.
+
+    Returns:
+        bool: True, always.
+    """
+
+    key = 'SPACECRAFT_CLOCK_START_COUNT'
+    count = supplement_row.get(key)
+    if count is not None and not supplement_row.get(key + '_mask') and str(count).strip():
+        index_row[key] = count
+        index_row[key + '_mask'] = False
+    return True
+
+
 class GalileoSSI(oops.Host):
     """The Galileo SSI host: Snapshot constructors for Solid State Imaging images."""
 
@@ -271,7 +295,9 @@ class GalileoSSI(oops.Host):
             - `filter` (FILTER_NAME), `label_target` (TARGET_NAME), `observation_id`
               (OBSERVATION_ID), `spacecraft_clock_start_count`
               (SPACECRAFT_CLOCK_START_COUNT), and `spacecraft_clock_stop_count`
-              (SPACECRAFT_CLOCK_STOP_COUNT), each only if `dict` gives the item.
+              (SPACECRAFT_CLOCK_STOP_COUNT), each only if `dict` gives the item and each
+              as the label writes it. Labels write both counts in the form
+              "RRRRRRRR.MM"; :meth:`from_index` gives them in the form "RRRRRRRR:MM:S:T".
             - `spice_kernels`; `spice_to_frame` (the identity), `spice_frame_name`
               ("GLL_SCAN_PLATFORM"), and `spice_frame_id` (-77001); `ck_object_id`
               (-77001) and `ck_sclk_id` (-77), the NAIF IDs of the C kernel object and
@@ -570,7 +596,12 @@ class GalileoSSI(oops.Host):
         index row is paired with the supplement row in the same position, and the two
         rows must give the same file. No other column is compared, because the two
         tables write SPACECRAFT_CLOCK_START_COUNT in different forms. Where both rows
-        give a column, the index row's value is kept.
+        give a column, the index row's value is kept, except for
+        SPACECRAFT_CLOCK_START_COUNT: where the supplement row gives one, the merged row
+        has that one, in the supplement's form "RRRRRRRR:MM:S:T" with the full precision
+        of the count, so that it and SPACECRAFT_CLOCK_STOP_COUNT share a form. Where the
+        supplement row gives none, the merged row has the index's, in the form
+        "RRRRRRRR.MM".
 
         The C kernels are not checked: if they lack the pointing of an image, the error
         of SPICE is raised when its frame is evaluated.
@@ -697,11 +728,14 @@ class GalileoSSI(oops.Host):
         # writes it in the SPICE form "RRRRRRRR:MM:S:T" and the index in the label form
         # "RRRRRRRR.MM", so a comparison of every shared column would reject every real
         # pair. No column is compared; the pairing still compares the files of the two
-        # rows.
+        # rows. The merge keeps the index's value of a shared column, which would give
+        # the start count in the index's form and the stop count in the supplement's, so
+        # the check of each pair, which receives the index row before it is merged,
+        # copies the supplement's start count into it.
         rows = GalileoSSI._index_rows(filepath, supplement=supplement, label=label,
                                       row_dicts=row_dicts,
                                       pds3_options=GalileoSSI._pds3_options(pds3_options),
-                                      filter=filter, validate=())
+                                      filter=filter, validate=_take_supplement_start)
 
         overrides = {
             'target'      : target,

@@ -51,8 +51,11 @@ file in their ``VOLUME_ID`` and ``FILE_SPECIFICATION_NAME``, compared without re
 case or to the extension of the file name. No other column of the two rows is compared,
 because the two tables write ``SPACECRAFT_CLOCK_START_COUNT`` in different forms:
 ``03496321.00`` in the index and ``03496321:00:0:0`` in the supplement. Where both
-tables give a column, the merged row has the index's value, so the merged row has the
-index's form of the clock count.
+tables give a column, the merged row has the index's value, except for the start clock
+count: where the supplement row gives one, the merged row has that one, so that the
+start and stop clock counts of a row both have the supplement's form
+``RRRRRRRR:MM:S:T``, with the full precision of the count. Where the supplement row
+gives none, the merged row has the index's start count, in the form ``RRRRRRRR.MM``.
 
 The host raises :exc:`~oops.host.HostIndexError`, naming both tables, at the first row
 whose two files differ, and also when the supplement ends before the index or has rows
@@ -67,7 +70,8 @@ Other arguments
 ``row_dicts``
     The rows themselves, one dictionary per row, each already merged with its
     supplement row, as a list or any other iterable. The host then reads neither table,
-    and ``label`` is ignored.
+    and ``label`` is ignored. ``supplement`` must still not be None. Each row is used as
+    given, so its clock counts have whatever form the caller wrote.
 
 ``filter``
     A dictionary of column names and the values to keep. A row is kept when each column
@@ -131,7 +135,8 @@ Its subfields are:
 ``filter``, ``label_target``, ``observation_id``, and ``spacecraft_clock_start_count``
     The row's ``FILTER_NAME``, ``TARGET_NAME``, ``OBSERVATION_ID``, and
     ``SPACECRAFT_CLOCK_START_COUNT``, as the tables give them. The clock count has the
-    index's form.
+    supplement's form ``RRRRRRRR:MM:S:T`` where the supplement gives one, and the index's
+    form ``RRRRRRRR.MM`` otherwise.
 
 ``spacecraft_clock_stop_count``
     The row's ``SPACECRAFT_CLOCK_STOP_COUNT``, as the supplement gives it, in the form
