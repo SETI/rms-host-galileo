@@ -343,8 +343,11 @@ class _Galileo:
         if not ck:
             types = [t for t in spicedb.KERNEL_TYPE_SORT_ORDER if t != 'CK']
 
+        # spicedb compares times in seconds TAI
+        time_tai = tuple(julian.tai_from_tdb(t) for t in time)
+
         # Return the relevant used kernels
-        return spicedb.used_basenames(types=types, time=time, inst=inst,
+        return spicedb.used_basenames(types=types, time=time_tai, inst=inst,
                                       sc=_Galileo.SPACECRAFT_ID, bodies=bodies)
 
 

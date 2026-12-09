@@ -238,7 +238,9 @@ def test_used_kernels_passes_the_query(fake_spicedb: FakeSpiceDB) -> None:
     assert kwargs['types'] is None
     assert kwargs['inst'] == 'ssi'
     assert kwargs['sc'] == -77
-    assert kwargs['time'] == (tdb, tdb + 1.)
+    # TDB - TAI is about 32 s, so the tolerance must be far tighter than that
+    assert kwargs['time'] == pytest.approx(
+        (julian.tai_from_tdb(tdb), julian.tai_from_tdb(tdb + 1.)), abs=1.e-3)
 
 
 def test_used_kernels_without_cks(fake_spicedb: FakeSpiceDB) -> None:
