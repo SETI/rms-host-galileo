@@ -9,7 +9,7 @@ import julian
 import numpy as np
 import oops
 import pytest
-from conftest import (RIM_SECONDS, SCLK_EPOCH, FakeKernel, FakeSpice, FakeSpiceDB,
+from conftest import (RIM_SECONDS, SCLK_EPOCH, FakeSpice, FakeSpiceDB,
                       fake_scs2e)
 from oops.body import Body
 from pdsparser import Pds3Label
@@ -30,10 +30,6 @@ def test_timeline_is_in_order() -> None:
     times = [phase['ET'] for phase in TIMELINE]
     assert times == sorted(times)
 
-
-def test_months_span_the_mission() -> None:
-    end = _Galileo.TDB0 + _Galileo.MONTHS * _Galileo.DTDB
-    assert end == pytest.approx(_Galileo.TDB1)
 
 ##########################################################################################
 # initialize() and reset()
@@ -67,14 +63,6 @@ def test_initialize_leaves_the_callers_planets_unchanged(fake_spice: FakeSpice) 
     assert planets == [6, 7]
 
 
-def test_initialize_marks_every_month_loaded() -> None:
-    _Galileo.initialize()
-    assert _Galileo.CK_LOADED.all()
-    assert _Galileo.SPK_LOADED.all()
-    assert all(kernels == [] for kernels in _Galileo.CK_LIST)
-    assert all(kernels == [] for kernels in _Galileo.SPK_LIST)
-
-
 def test_initialize_runs_once(fake_spice: FakeSpice) -> None:
     _Galileo.initialize()
     _Galileo.initialize()
@@ -90,8 +78,6 @@ def test_reset_clears_state() -> None:
     assert not _Galileo.initialized
     assert not _Galileo.sclk_loaded
     assert _Galileo.loaded_instruments == []
-    assert not _Galileo.CK_LOADED.any()
-    assert not _Galileo.SPK_LOADED.any()
 
 ##########################################################################################
 # load_kernels(), load_sclk() and tdb_from_sclk()
@@ -116,23 +102,6 @@ def test_load_kernels_formats_asof(fake_spicedb: FakeSpiceDB) -> None:
     _Galileo.load_kernels(asof='2000-02-03')
     for name in ('furnish_inst', 'furnish_spk', 'furnish_ck'):
         assert fake_spicedb.named(name)[0][1]['asof'] == '2000-02-03T00:00:00'
-
-
-def test_load_kernels_takes_every_c_kernel_of_a_set_if_asof_selects_none(
-        fake_spicedb: FakeSpiceDB) -> None:
-    fake_spicedb.ck_failures = 1
-    _Galileo.load_kernels(asof='1990-01-01')
-    asof = '1990-01-01T00:00:00'
-    assert fake_spicedb.named('furnish_ck') == [
-        ((-77,), {'name': 'GAL-CK-PREDICTED', 'time': _MISSION, 'asof': asof}),
-        ((-77,), {'name': 'GAL-CK-PREDICTED', 'time': _MISSION}),
-        ((-77,), {'name': 'GAL-CK', 'time': _MISSION, 'asof': asof})]
-
-
-def test_load_kernels_raises_without_c_kernels(fake_spicedb: FakeSpiceDB) -> None:
-    fake_spicedb.ck_failures = 2
-    with pytest.raises(ValueError, match='no results found matching query'):
-        _Galileo.load_kernels()
 
 
 def test_load_sclk_furnishes_the_clock_kernel_once(fake_spice: FakeSpice,
@@ -174,31 +143,6 @@ def test_tdb_from_sclk_rejects_invalid_counts(count: str) -> None:
                        match='invalid Galileo spacecraft clock count') as info:
         _Galileo.tdb_from_sclk(count)
     assert repr(count) in str(info.value)
-
-##########################################################################################
-# initialize_kernels()
-##########################################################################################
-
-
-def _month_start(month: float) -> str:
-    """The ISO time of a fractional month of the mission, to the millisecond."""
-
-    tdb = _Galileo.TDB0 + month * _Galileo.DTDB
-    return str(julian.iso_from_tai(julian.tai_from_tdb(tdb), digits=3))
-
-
-def test_initialize_kernels_assigns_months() -> None:
-    kernel = FakeKernel('a.bc', _month_start(10.5), _month_start(12.5))
-    lists = np.empty(_Galileo.MONTHS, dtype='object')
-    _Galileo.initialize_kernels([kernel], lists)
-    assert [m for m in range(_Galileo.MONTHS) if lists[m]] == [10, 11, 12, 13]
-
-
-def test_initialize_kernels_clips_to_the_mission() -> None:
-    kernel = FakeKernel('a.bc', '1980-01-01T00:00:00', '2010-01-01T00:00:00')
-    lists = np.empty(_Galileo.MONTHS, dtype='object')
-    _Galileo.initialize_kernels([kernel], lists)
-    assert all(kernels == [kernel] for kernels in lists)
 
 ##########################################################################################
 # load_instruments()

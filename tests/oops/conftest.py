@@ -92,8 +92,6 @@ class FakeKernel:
     """A stand-in for a spicedb KernelInfo object."""
 
     filespec: str
-    start_time: str = '1995-01-01T00:00:00.000'
-    stop_time: str = '1995-01-01T00:00:00.000'
 
 
 @dataclass
@@ -105,8 +103,6 @@ class FakeSpiceDB:
         inst_kernels (list[FakeKernel]): Returned by `select_inst`.
         kernel_dict (dict): Returned by `as_dict`.
         used (list[str]): Returned by `used_basenames`.
-        ck_failures (int): The number of calls to `furnish_ck`, from the first, that
-            raise ValueError, as spicedb does when the query selects no kernel.
     """
 
     calls: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = field(default_factory=list)
@@ -114,7 +110,6 @@ class FakeSpiceDB:
         default_factory=lambda: [FakeKernel('gll36001.ti')])
     kernel_dict: dict[str, Any] = field(default_factory=ik_dict)
     used: list[str] = field(default_factory=lambda: ['gll36001.ti', 'mk00062a.tsc'])
-    ck_failures: int = 0
 
     def _record(self, func: str, /, *args: Any, **kwargs: Any) -> None:
         self.calls.append((func, args, kwargs))
@@ -148,8 +143,6 @@ class FakeSpiceDB:
 
     def furnish_ck(self, *args: Any, **kwargs: Any) -> list[str]:
         self._record('furnish_ck', *args, **kwargs)
-        if len(self.named('furnish_ck')) <= self.ck_failures:
-            raise ValueError('no results found matching query')
         return []
 
     def as_dict(self, *args: Any, **kwargs: Any) -> dict[str, Any]:

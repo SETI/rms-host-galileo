@@ -44,24 +44,7 @@ class _Galileo:
     Attributes:
         START_TIME (str): The start of the mission as an ISO date.
         STOP_TIME (str): The end of the mission as an ISO date.
-        MONTHS (int): The number of equal "months" into which the mission is divided for
-            the purpose of loading kernels.
         SPACECRAFT_ID (int): The NAIF ID of the Galileo spacecraft.
-        TDB0 (float): The mission start time in seconds TDB.
-        TDB1 (float): The mission stop time in seconds TDB.
-        DTDB (float): The duration of one "month" in seconds.
-        SLOP (float): The margin, in seconds, by which each month is extended when
-            deciding which kernels apply to it.
-        CK_LOADED (numpy.ndarray): Boolean array with one flag per month, True if the C
-            kernels for that month have been furnished.
-        CK_LIST (numpy.ndarray): Object array holding, for each month, the list of
-            KernelInfo objects for the C kernels needed within that month.
-        CK_DICT (dict[str, KernelInfo]): The furnished C kernels, keyed by filespec.
-        SPK_LOADED (numpy.ndarray): Boolean array with one flag per month, True if the SP
-            kernels for that month have been furnished.
-        SPK_LIST (numpy.ndarray): Object array holding, for each month, the list of
-            KernelInfo objects for the SP kernels needed within that month.
-        SPK_DICT (dict[str, KernelInfo]): The furnished SP kernels, keyed by filespec.
         loaded_instruments (list[str]): The names of the instruments whose kernels have
             been loaded.
         initialized (bool): True after :meth:`initialize` has been called.
@@ -70,33 +53,7 @@ class _Galileo:
 
     START_TIME = '1989-10-18'
     STOP_TIME  = '2003-09-21'
-    MONTHS = 167        # 14 years * 12 months/year - 1 month
-
     SPACECRAFT_ID = -77
-
-    TDB0 = julian.tdb_from_tai(julian.tai_from_iso(START_TIME))
-    TDB1 = julian.tdb_from_tai(julian.tai_from_iso(STOP_TIME))
-    DTDB = (TDB1 - TDB0) / MONTHS
-    SLOP = 43200.
-
-    # We load CK and SPK files on a very rough month-by-month basis. This is simpler than
-    # a more granular approach involving detailed calendar calculations. We divide the
-    # period October 18, 1989 to September 21, 2003 up into "months" of equal length.
-    # Given any TDB, we quickly determine the month within which it falls. Each month is
-    # associated with a list of kernels that should be loaded whenever information is
-    # needed about any time within that month +/- 12 hours. Galileo does not use this
-    # mechanism: initialize() leaves the monthly lists empty and marks every month loaded,
-    # and load_kernels() furnishes the spacecraft's SP and C kernels for the whole mission
-    # at once.
-
-    CK_LOADED = np.zeros(MONTHS, dtype='bool')      # True if month was loaded
-    CK_LIST   = np.empty(MONTHS, dtype='object')    # Kernels needed by month
-    CK_DICT   = {}      # Dictionary keyed by filespec returns kernel info
-                        # object, but only if loaded.
-
-    SPK_LOADED  = np.zeros(MONTHS, dtype='bool')
-    SPK_LIST    = np.empty(MONTHS, dtype='object')
-    SPK_DICT    = {}
 
     loaded_instruments = []
 
@@ -110,12 +67,13 @@ class _Galileo:
         After the first call, later calls to this function are ignored.
 
         Parameters:
-            planets (list, optional): The planets to define, as for
+            planets (int | list[int], optional): The planets to define, as for
                 :meth:`~oops.Body.define_solar_system`. None or 0 means all. Jupiter
                 (5) is always defined, because the spacecraft path is relative to it,
                 so a list without 5 gets 5 added; the list given is not changed.
-            asof (str, optional): Only use SPICE kernels that existed before this date;
-                None to ignore.
+            asof (str, optional): Only use SPICE kernels released on or before this date;
+                None to ignore. A kind of kernel of which none was released by the date
+                is selected as without a date.
             irregulars (bool, optional): True to include the irregular satellites; False
                 otherwise.
         """
@@ -141,18 +99,6 @@ class _Galileo:
 
         _ = oops.path.SpicePath('GLL', 'JUPITER')
 
-        spicedb.open_db()
-
-        # No SPK is loaded by month; load_kernels() furnishes them for the whole mission
-        _Galileo.initialize_kernels([], _Galileo.SPK_LIST)
-        _Galileo.SPK_LOADED = np.ones(_Galileo.MONTHS, dtype='bool')
-
-        # No CK is loaded by month; load_kernels() furnishes them for the whole mission
-        _Galileo.initialize_kernels([], _Galileo.CK_LIST)
-        _Galileo.CK_LOADED = np.ones(_Galileo.MONTHS, dtype='bool')
-
-        spicedb.close_db()
-
         _Galileo.initialized = True
 
     @staticmethod
@@ -162,14 +108,6 @@ class _Galileo:
         Can be useful for debugging.
         """
         _Galileo.loaded_instruments = []
-
-        _Galileo.CK_LOADED = np.zeros(_Galileo.MONTHS, dtype='bool')
-        _Galileo.CK_LIST = np.empty(_Galileo.MONTHS, dtype='object')
-        _Galileo.CK_DICT = {}
-
-        _Galileo.SPK_LOADED = np.zeros(_Galileo.MONTHS, dtype='bool')
-        _Galileo.SPK_LIST = np.empty(_Galileo.MONTHS, dtype='object')
-        _Galileo.SPK_DICT = {}
 
         _Galileo.initialized = False
         _Galileo.sclk_loaded = False
@@ -189,10 +127,8 @@ class _Galileo:
 
         Parameters:
             asof (str, optional): Only use kernels released by this date, in ISO date or
-                date-time format; None for the latest. Where no SP kernel or clock kernel
-                was released by the date, spicedb uses them as without a date; where no
-                C kernel of a set was, every C kernel of that set is furnished, as without
-                a date.
+                date-time format; None for the latest. A kind of kernel of which none
+                was released by the date is selected as without a date.
         """
 
         if asof is not None:
@@ -211,15 +147,7 @@ class _Galileo:
         # 2000, but the reconstructed files have gaps, such as 1998-03-29 00:38 during
         # E14, which only the predicted kernels fill.
         for name in ('GAL-CK-PREDICTED', 'GAL-CK'):
-
-            # spicedb relaxes a date that selects no SP kernel but raises ValueError for
-            # one that selects no C kernel, so that set is then chosen as without a date.
-            # Without a date, this raises the same error again.
-            try:
-                spicedb.furnish_ck(_Galileo.SPACECRAFT_ID, name=name, time=time,
-                                   asof=asof)
-            except ValueError:
-                spicedb.furnish_ck(_Galileo.SPACECRAFT_ID, name=name, time=time)
+            spicedb.furnish_ck(_Galileo.SPACECRAFT_ID, name=name, time=time, asof=asof)
 
         spicedb.close_db()
 
@@ -284,43 +212,6 @@ class _Galileo:
                             ':'.join(str(int(field)) for field in fields))
 
     ######################################################################################
-    # Initialize the kernel lists
-    ######################################################################################
-
-    @staticmethod
-    def initialize_kernels(kernels, lists):
-        """Initialize the monthly lists of KernelInfo objects.
-
-        After initialization, `lists[m]` holds the KernelInfo objects needed within the
-        specified month.
-
-        Parameters:
-            kernels (list[KernelInfo]): The KernelInfo objects to distribute among the
-                months of the mission.
-            lists (numpy.ndarray): Object array with one entry per month; each entry is
-                replaced by the list of KernelInfo objects that apply within that month,
-                extended by :attr:`SLOP` at each end.
-        """
-        for i in range(_Galileo.MONTHS):
-            lists[i] = []
-
-        for kernel in kernels:
-
-            # Find the range of months applicable, extended by 12 hours
-            t0 = cspyce.str2et(kernel.start_time) - _Galileo.SLOP
-            t1 = cspyce.str2et(kernel.stop_time)  + _Galileo.SLOP
-
-            m1 = int((t0 - _Galileo.TDB0) // _Galileo.DTDB)
-            m2 = int((t1 - _Galileo.TDB0) // _Galileo.DTDB) + 1
-
-            m1 = max(m1, 0)     # ignore time limits outside mission duration
-            m2 = min(m2, _Galileo.MONTHS - 1)
-
-            # Add this kernel to each month's list
-            for m in range(m1, m2+1):
-                lists[m] += [kernel]
-
-    ######################################################################################
     # Routines for managing the loading other kernels
     ######################################################################################
 
@@ -335,9 +226,9 @@ class _Galileo:
         Parameters:
             instruments (list[str], optional): The names of the instruments whose kernels
                 to load. On the first call, 'SSI' is always included.
-            asof (str, optional): If this specifies a date or date-time in ISO format,
-                then only kernels that existed before the specified date are used.
-                Otherwise, the most recent versions are always loaded.
+            asof (str, optional): Only use SPICE kernels released on or before this date,
+                in ISO date or date-time format; None for the latest. A kind of kernel of
+                which none was released by the date is selected as without a date.
         """
 
         # Copy so that the caller's list is never modified
@@ -379,9 +270,9 @@ class _Galileo:
 
         Parameters:
             inst (str | list | tuple): One of "SSI", etc.
-            asof (str, optional): An optional date in the past, in ISO date or date-time
-                format. If provided, then the information provided will be applicable as
-                of that date. Otherwise, the most recent information is always provided.
+            asof (str, optional): Only use a kernel released on or before this date, in
+                ISO date or date-time format; None for the latest. If none was released
+                by the date, the kernel is selected as without a date.
 
         Returns:
             tuple[dict, str]: The dictionary generated by :func:`textkernel.from_file`
@@ -433,7 +324,8 @@ class _Galileo:
         # Specify desired body ids
         bodies = []
         for target, moon in zip(targets, moons, strict=True):
-            if target == 'SL9':       # TODO find a kernel for SL9
+            # Shoemaker-Levy 9 has no SPICE body to look up, so it adds no kernels
+            if target == 'SL9':
                 continue
             body = cspyce.bodn2c(target)
             barycenter = np.trunc(body/100).astype(int)

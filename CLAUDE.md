@@ -52,9 +52,7 @@ and keep them in step with rms-host-cassini. The rules' references to the two pu
   (`use_oidc`), so it needs no `CODECOV_TOKEN` secret.
 - Tests never touch SPICE kernels or spicedb. `tests/oops/conftest.py` replaces them with
   fakes for every test, so new tests get this automatically. `FakeSpiceDB` records each
-  spicedb call (`named()` returns those of one function), and its `ck_failures` makes
-  `furnish_ck` raise ValueError as spicedb does for a query that selects nothing.
-  `fake_spice` also copies
+  spicedb call (`named()` returns those of one function). `fake_spice` also copies
   the oops Path and Frame registries, caches, and each class's waypoint and wayframe
   pools for every test, as rms-host-new-horizons does, until oops has one helper for it.
   The writers at the end of the conftest build small synthetic products (a VICAR image
@@ -71,15 +69,12 @@ and keep them in step with rms-host-cassini. The rules' references to the two pu
 - `host_galileo/__init__.py` imports the hosts lazily, through a PEP 562 `__getattr__`, so
   that importing `host_galileo` does not import oops. Keep any import of
   `host_galileo.oops` out of `host_galileo/__init__.py`.
-- `_Galileo` is never instantiated; all its state lives in class attributes. It keeps the
-  monthly CK/SPK machinery that Cassini uses, but every month is marked loaded and
-  `load_kernels()` furnishes the kernels for the whole mission from the SPICE database:
+- `_Galileo` is never instantiated; all its state lives in class attributes. `load_kernels()` furnishes the kernels for the whole mission from the SPICE database:
   the clock kernel, the SP kernels named `GAL-SPK%` in one query, and the C kernels in
   two queries, `GAL-CK-PREDICTED` and then the reconstructed `GAL-CK`. One query over
   both C kernel sets would let spicedb leave out the predicted kernels whose row spans
   the reconstructed ones cover, though the reconstructed files have gaps that only the
-  predicted ones fill (in 1998 and 2000). A C kernel query whose `asof` selects nothing
-  raises ValueError in spicedb, so that set is furnished again without the date.
+  predicted ones fill (in 1998 and 2000).
   `GalileoSSI.initialize()` passes its `asof` to `load_instruments()`,
   `spice_instrument_kernel()` and `load_kernels()`. `tdb_from_sclk()` loads only the
   leap-second and clock kernels, through `load_sclk()`, so it works without
