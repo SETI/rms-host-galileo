@@ -3,8 +3,8 @@
 ##########################################################################################
 """Tests that the SSI image, its label, and its index row all give the same Snapshot.
 
-The files in ``test_files`` are cut down from GO_0022/I24/IO/C0520792800R: the image ends
-after its VICAR header, and each index keeps its first 30 rows.
+The files in ``test_files`` are cut down from one product: the image ends after its VICAR
+header, and each index keeps its first 30 rows.
 """
 
 import pathlib
@@ -39,7 +39,7 @@ def load(source: str) -> Any:
 
 
 def test_index_reads_every_row() -> None:
-    assert len(GalileoSSI.from_index(INDEX)) == INDEX_ROWS
+    assert len(list(GalileoSSI.from_index(INDEX))) == INDEX_ROWS
 
 
 def test_index_merges_the_supplement() -> None:
