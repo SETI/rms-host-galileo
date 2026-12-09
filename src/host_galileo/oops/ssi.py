@@ -8,6 +8,7 @@ merges the two labels of each product, and the errors it raises.
 """
 
 import collections
+import numbers
 import re
 
 import julian
@@ -975,8 +976,8 @@ class GalileoSSI(oops.Host):
                 as a dictionary, or a row of an SSI index merged with its supplement. It
                 must give SPACECRAFT_CLOCK_START_COUNT, in the label form "RRRRRRRR.MM"
                 or the SPICE form "RRRRRRRR:MM:S:T", and FRAME_DURATION in seconds. A
-                count that is not text is converted to text first. EXPOSURE_TYPE, if
-                absent, is taken as "NORMAL".
+                count that is a number is read in the label form, with two digits after
+                the point. EXPOSURE_TYPE, if absent, is taken as "NORMAL".
 
         Returns:
             float: The start of the exposure in seconds TDB.
@@ -1013,7 +1014,9 @@ class GalileoSSI(oops.Host):
                 unsigned integer.
         """
 
-        count = str(dict_['SPACECRAFT_CLOCK_START_COUNT']).strip()
+        # A number has lost any trailing zero of the two-digit mod-91 field
+        count = dict_['SPACECRAFT_CLOCK_START_COUNT']
+        count = f'{count:.2f}' if isinstance(count, numbers.Real) else count.strip()
         frame_duration = float(dict_['FRAME_DURATION'])
         nominal = min(_SHUTTER_DELAY, key=lambda key: abs(key - frame_duration))
         if abs(nominal - frame_duration) > _FRAME_DURATION_TOLERANCE:

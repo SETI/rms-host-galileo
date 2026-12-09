@@ -304,6 +304,12 @@ def test_tstart_from_sclk_accepts_a_numeric_count() -> None:
         tdb_from_count(SCLK_COUNT) + 1.150, abs=1.e-6)
 
 
+def test_tstart_from_sclk_keeps_both_digits_of_a_numeric_count() -> None:
+    row = label_dict(SPACECRAFT_CLOCK_START_COUNT=3496321.10)
+    assert GalileoSSI.tstart_from_sclk(row) == pytest.approx(
+        tdb_from_count('03496321.10') + 1.150, abs=1.e-6)
+
+
 def test_tstart_from_sclk_reads_the_spice_form() -> None:
     row = label_dict(SPACECRAFT_CLOCK_START_COUNT='03496321:00:0:0')
     assert GalileoSSI.tstart_from_sclk(row) == pytest.approx(
