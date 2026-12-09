@@ -83,9 +83,9 @@ opening the first image. It takes three keyword arguments:
     it. A list without Jupiter gets it added; the list you give is not changed.
 
 ``asof``
-    A date, such as ``'2010-01-01'``. Only the kernels of the database that existed
-    before that date are used. If none of the kernels of one kind was released by that
-    date, those kernels are chosen as if no date were given. The reconstructed and the
+    A date, such as ``'2010-01-01'``. Only SPICE kernels released on or before this date
+    are used; None, the default, ignores the date. A kind of kernel of which none was
+    released by the date is selected as without a date. The reconstructed and the
     predicted C kernels count as two kinds.
 
 ``irregulars``

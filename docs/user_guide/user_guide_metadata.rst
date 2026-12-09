@@ -194,9 +194,9 @@ file has these subfields:
        ``label_abspath``
      - The image file and the PDS3 label (see :doc:`user_guide_files`).
 
-``spice_kernels`` lists the kernels, among those that the host loaded from the SPICE
-database (see :doc:`user_guide_setup`), that apply to the observation: those that cover
-its time, those of the spacecraft and its camera, and those of the target of the
+``spice_kernels`` lists the basenames of the furnished SPICE kernels that apply to the
+observation, among those that the host loaded from the SPICE database (see
+:doc:`user_guide_setup`): those that cover its time, those of the spacecraft and its camera, and those of the target of the
 mission phase, or of every planet with ``return_all_planets=True`` (see
 :doc:`user_guide_files`). With a ``frame`` override, no C kernel is listed, because the
 pointing does not come from one.

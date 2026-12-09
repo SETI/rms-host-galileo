@@ -43,7 +43,7 @@ The ``supplement`` argument chooses the supplemental index:
   exist, and an index whose file name lacks ``_index`` raises
   :exc:`~oops.host.HostIndexError`.
 - A path or URL reads that file instead, from whatever directory it names.
-- None raises :exc:`~oops.host.HostIndexError`, even when ``row_dicts`` is given.
+- None raises :exc:`~oops.host.HostIndexError`, unless ``row_dicts`` is given.
 
 Every SSI index lists its images in the same order as its supplement, so each index row
 is paired with the supplement row in the same position. The two rows must give the same
@@ -70,7 +70,7 @@ Other arguments
 ``row_dicts``
     The rows themselves, one dictionary per row, each already merged with its
     supplement row, as a list or any other iterable. The host then reads neither table,
-    and ``label`` is ignored. ``supplement`` must still not be None. Each row is used as
+    and ``label`` and ``supplement`` are ignored. Each row is used as
     given, so its clock counts have whatever form the caller wrote.
 
 ``filter``

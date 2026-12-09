@@ -98,6 +98,15 @@ def test_from_index_uses_given_rows(tmp_path: pathlib.Path) -> None:
     assert [obs.basename for obs in snapshots] == BASENAMES[1:]
 
 
+def test_from_index_ignores_the_supplement_given_row_dicts(
+        tmp_path: pathlib.Path) -> None:
+    rows = [dict(row) for row in oops.Host._index_rows(write_volume(tmp_path),
+                                                       validate=())]
+    snapshots = GalileoSSI.from_index(tmp_path / 'GO_0017_index.lbl', supplement=None,
+                                      row_dicts=rows)
+    assert [obs.basename for obs in snapshots] == BASENAMES
+
+
 def test_from_index_fov_override(tmp_path: pathlib.Path) -> None:
     fov = oops.fov.FlatFOV((1.e-5, 1.e-5), (10, 10))
     obs = next(GalileoSSI.from_index(write_volume(tmp_path), fov=fov))

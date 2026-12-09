@@ -220,8 +220,9 @@ class GalileoSSI(oops.Host):
             cadence (oops.Cadence, optional): Override for the Cadence of the observation.
             fov (oops.FOV, optional): Override for the default FOV of the observing
                 instrument.
-            calibrations (oops.Calibration | list[oops.Calibration], optional): Override
-                for the calibration or list of calibrations.
+            calibrations (oops.Calibration | list[oops.Calibration], optional): The
+                calibrations to attach in place of the host's. None keeps the host's
+                calibrations and an empty list gives none.
             timeshift (tuple[float, str], optional): Assign a Fittable time shift to one
                 or more attributes of the Observation. The first item is the initial time
                 shift in seconds. The second item is a string indicating which attributes
@@ -276,7 +277,11 @@ class GalileoSSI(oops.Host):
               as its source writes it: a label writes both counts in the form
               "RRRRRRRR.MM"; a row of :meth:`from_index` has the index's start count in
               that form and the supplement's stop count in the form "RRRRRRRR:MM:S:T".
-            - `spice_kernels`; `spice_to_frame` (the identity), `spice_frame_name`
+            - `spice_kernels`, the basenames of the furnished SPICE kernels that apply to
+              the observation: those that cover its time, those of the spacecraft and
+              its camera, and those of the target of the mission phase, or of every
+              planet if `return_all_planets` is True, and no C kernel if `frame` is
+              given; `spice_to_frame` (the identity), `spice_frame_name`
               ("GLL_SCAN_PLATFORM"), and `spice_frame_id` (-77001); `ck_object_id`
               (-77001) and `ck_sclk_id` (-77), the NAIF IDs of the C kernel object and
               of its clock; and `spice_frame_is_frozen` (False).
@@ -591,9 +596,8 @@ class GalileoSSI(oops.Host):
                 been read.
             row_dicts (collections.abc.Iterable[dict[str, Any]], optional): The rows of
                 the index, each already merged with its supplement row. If they are given,
-                the tables are not read and `supplement` is not used, but `supplement`
-                must still not be None. Each row is used as given, so its clock counts
-                have whatever form the caller wrote.
+                the tables are not read and `supplement` is not used. Each row is used as
+                given, so its clock counts have whatever form the caller wrote.
             full_fov (bool, optional): If True, each field of view covers the full image
                 rather than the cutout window. A cutout window that runs past the
                 format's FOV is clipped to it, as described for :meth:`from_file`.
@@ -622,8 +626,9 @@ class GalileoSSI(oops.Host):
             fov (oops.FOV, optional): Override for the FOV of every observation,
                 replacing the FOV that each row's telemetry format and cutout window would
                 otherwise define.
-            calibrations (oops.Calibration | list[oops.Calibration], optional): Override
-                for the calibration or list of calibrations.
+            calibrations (oops.Calibration | list[oops.Calibration], optional): The
+                calibrations to attach in place of the host's. None keeps the host's
+                calibrations and an empty list gives none.
             timeshift (tuple[float, str], optional): Assign a Fittable time shift to one
                 or more attributes of the Observation. The first item is the initial time
                 shift in seconds. The second item is a string indicating which attributes
@@ -664,10 +669,10 @@ class GalileoSSI(oops.Host):
 
         Raises:
             TypeError: At call time, if a keyword argument is not one of those listed.
-            oops.host.HostIndexError: At call time, if `supplement` is None, if
-                `supplement` is `oops.Host.SUPPLEMENT` and the name of `filepath`
-                contains no "_index", or if either label does not describe a table that
-                can be read. When the iteration reaches a row, if
+            oops.host.HostIndexError: At call time, if `supplement` is None and
+                `row_dicts` is not given, if `supplement` is `oops.Host.SUPPLEMENT` and
+                the name of `filepath` contains no "_index", or if either label does not
+                describe a table that can be read. When the iteration reaches a row, if
                 the index row and the supplement row in the same position give different
                 files, or if the supplement ends before the index; after the last index
                 row, if the supplement has rows left over. The table reader raises it for
@@ -691,7 +696,7 @@ class GalileoSSI(oops.Host):
         # keyword of from_index in oops and in every host, and the built-in is not
         # used here.
 
-        if supplement is None:
+        if supplement is None and row_dicts is None:
             raise oops.host.HostIndexError(f'Galileo SSI index needs its supplemental '
                                            f'index: {filepath}')
 
@@ -890,7 +895,7 @@ class GalileoSSI(oops.Host):
             'frame'       : _SPICE_FRAME_NAME,
             'target'      : inputs.target,
             'lightsource' : inputs.lightsource,
-            'calibrations': [],         # TBD
+            'calibrations': [],         # SSI attaches no calibrations
         }
 
         # Apply standard overrides
@@ -1084,14 +1089,13 @@ class GalileoSSI(oops.Host):
         to this function are ignored. Importing the module loads nothing.
 
         Parameters:
-            planets (list, optional): The planets to define, as for
+            planets (int | list[int], optional): The planets to define, as for
                 :meth:`~oops.Body.define_solar_system`. None or 0 means all. Jupiter
                 (5) is always defined, because the spacecraft path is relative to it,
                 so a list without 5 gets 5 added; the list given is not changed.
-            asof (str, optional): Only use SPICE kernels that existed before this date;
-                None to ignore. Where the SPICE database lists no kernel of a kind
-                released by the date, the kernels of that kind are chosen as without a
-                date.
+            asof (str, optional): Only use SPICE kernels released on or before this date;
+                None to ignore. A kind of kernel of which none was released by the date
+                is selected as without a date.
             irregulars (bool, optional): True to include the irregular satellites; False
                 otherwise.
 

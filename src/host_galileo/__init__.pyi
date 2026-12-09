@@ -15,7 +15,7 @@ The detectors and support methods that a Host subclass overrides or calls, such 
 """
 
 import pathlib
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from typing import Any, overload
 
 from filecache import FCPath
@@ -108,7 +108,7 @@ class GalileoSSI(Host):
     @staticmethod
     def tstart_from_sclk(label_dict: Mapping[str, Any]) -> float: ...
     @staticmethod
-    def initialize(*, planets: list[Any] | None = None, asof: str | None = None,
+    def initialize(*, planets: int | Sequence[int] | None = None, asof: str | None = None,
         irregulars: bool = True) -> None: ...
 
 ##########################################################################################

@@ -124,7 +124,22 @@ The standard OOPS overrides, ``target``, ``lightsource``, ``path``, ``frame``,
 :meth:`~host_galileo.oops.ssi.GalileoSSI.from_file`. A ``frame`` override, such as a
 :class:`~oops.frame.Cmatrix`, is used as it is given. A ``fov`` override replaces the
 field of view, but the array is still trimmed to the cutout window unless ``full_fov``
-is True. Any other keyword raises :exc:`TypeError`, so that a misspelled argument is not
+is True.
+
+To start from a pointing offset in pixels, *(du, dv)*, convert it to angles with the
+field of view and pass it as ``navigation``:
+
+.. code-block:: python
+
+   from host_galileo import GalileoSSI
+
+   path = 'GO_0017/G1/GANYMEDE/C0349632100R.LBL'
+   (du, dv) = (3.5, -2.0)      # the offset in pixels
+
+   obs = GalileoSSI.from_file(path)
+   obs = GalileoSSI.from_file(path, navigation=obs.fov.offset_angles_from_duv((du, dv)))
+
+Any other keyword raises :exc:`TypeError`, so that a misspelled argument is not
 silently ignored.
 
 Reading a file through oops.Host
