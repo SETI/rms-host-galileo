@@ -28,10 +28,6 @@ and keep them in step with rms-host-cassini. The rules' references to the two pu
   (`-W -n`), codespell and PyMarkdown. `ruff format` is disabled.
   `.github/workflows/run-tests.yml` runs the same set. `scripts/setup-venv.sh` builds the
   `venv/` that the scripts expect; set `VENV` to use another.
-- The host needs the `oops.Host` support methods of the rms-oops host contract
-  (`_index_rows`, `_set_path_attributes`, `_apply_overrides`), which are not
-  released yet, so `pyproject.toml` installs rms-oops from that PR branch through a git
-  URL. Restore a version floor once rms-oops is released.
 - The type information is published in two stubs: `host_galileo/__init__.pyi` declares
   `GalileoSSI` in full, and `host_galileo/oops/__init__.pyi` re-exports it. `stubtest`
   checks them against the runtime in the check script and in CI, so adding, renaming or
