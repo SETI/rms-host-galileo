@@ -228,7 +228,8 @@ class _Galileo:
             obs (Observation): The observation, which is given the subfields.
 
         Raises:
-            KeyError: If no clock kernel for the spacecraft is furnished.
+            KeyError | RuntimeError: If no clock kernel for the spacecraft is
+                furnished; the type depends on the error action of cspyce.
         """
 
         _Galileo.load_sclk()
@@ -237,11 +238,13 @@ class _Galileo:
                  ('exposure_midtime_sclk', obs.midtime),
                  ('exposure_end_sclk'    , obs.time[1]))
         for (name, tdb) in times:
-            # sce2s raises ValueError (SPICE(VALUEOUTOFRANGE)) for a time outside the
-            # clock's partitions, and KeyError if no clock kernel is loaded at all
+            # cspyce raises ValueError or RuntimeError, depending on its error action;
+            # only SPICE(VALUEOUTOFRANGE), a time outside every partition, is skipped
             try:
                 sclk = cspyce.sce2s(_Galileo.SPACECRAFT_ID, float(tdb))
-            except ValueError:
+            except (ValueError, RuntimeError) as err:
+                if 'SPICE(VALUEOUTOFRANGE)' not in str(err):
+                    raise
                 continue
             obs.insert_subfield(name, sclk)
 
