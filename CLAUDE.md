@@ -127,6 +127,14 @@ and keep them in step with rms-host-cassini. The rules' references to the two pu
   as the table gives it, `_mask` entries included; a `CUT_OUT_WINDOW` of -1s means no
   window. `filepath` is the relative `VOLUME_ID/FILE_SPECIFICATION_NAME`. The method
   returns a generator expression, so its call-time errors are raised at once.
+- `_Galileo.insert_exposure_sclk()`, which `_make_snapshot()` calls after the item
+  subfields, inserts `exposure_start_sclk`, `exposure_midtime_sclk` and
+  `exposure_end_sclk`: the exact text of `cspyce.sce2s(-77, t)` for `obs.time[0]`,
+  `obs.midtime` and `obs.time[1]`, so they follow the `cadence` and `timeshift`
+  overrides. A subfield whose time the clock kernel does not cover (sce2s raises
+  `ValueError`) is left out, each on its own; the `KeyError` of a missing clock kernel
+  propagates. `spacecraft_clock_start_count` and `spacecraft_clock_stop_count` stay the
+  labels' text.
 - The file subfields come from `oops.Host._set_path_attributes()`, called after `data` is
   inserted. The standard overrides go through `oops.Host._apply_overrides()`, passed to
   `_make_snapshot()` as one `overrides` dict, and `select` through

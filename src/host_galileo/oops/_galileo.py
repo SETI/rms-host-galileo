@@ -211,6 +211,40 @@ class _Galileo:
         return cspyce.scs2e(_Galileo.SPACECRAFT_ID,
                             ':'.join(str(int(field)) for field in fields))
 
+    @staticmethod
+    def insert_exposure_sclk(obs):
+        """Insert the spacecraft clock readings of an observation's exposure.
+
+        The subfields `exposure_start_sclk`, `exposure_midtime_sclk` and
+        `exposure_end_sclk` are the clock at ``obs.time[0]``, ``obs.midtime`` and
+        ``obs.time[1]``, each the text that ``cspyce.sce2s()`` gives for that time in
+        seconds TDB, unchanged, with its partition. The times are those of the
+        observation as built, so they follow any cadence or time shift override.
+        A subfield is left out if the clock kernel does not cover its time, which is
+        decided for each of the three on its own. The kernels needed are furnished
+        through :meth:`load_sclk` if they are not yet loaded.
+
+        Parameters:
+            obs (Observation): The observation, which is given the subfields.
+
+        Raises:
+            KeyError: If no clock kernel for the spacecraft is furnished.
+        """
+
+        _Galileo.load_sclk()
+
+        times = (('exposure_start_sclk'  , obs.time[0]),
+                 ('exposure_midtime_sclk', obs.midtime),
+                 ('exposure_end_sclk'    , obs.time[1]))
+        for (name, tdb) in times:
+            # sce2s raises ValueError (SPICE(VALUEOUTOFRANGE)) for a time outside the
+            # clock's partitions, and KeyError if no clock kernel is loaded at all
+            try:
+                sclk = cspyce.sce2s(_Galileo.SPACECRAFT_ID, float(tdb))
+            except ValueError:
+                continue
+            obs.insert_subfield(name, sclk)
+
     ######################################################################################
     # Routines for managing the loading other kernels
     ######################################################################################

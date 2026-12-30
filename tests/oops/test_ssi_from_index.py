@@ -9,8 +9,9 @@ from typing import Any
 
 import oops
 import pytest
-from conftest import (EXPOSURE_MS, INDEX_ROWS, SCLK_COUNT, SSI_PIXELS, SUPPLEMENT_ROWS,
-                      fake_scs2e, write_index, write_supplement, write_volume)
+from conftest import (EXPOSURE_MS, EXPOSURE_SCLK, INDEX_ROWS, SCLK_COUNT, SCLK_END,
+                      SSI_PIXELS, SUPPLEMENT_ROWS, fake_scs2e, write_index,
+                      write_supplement, write_volume)
 
 from host_galileo.oops.ssi import GalileoSSI
 
@@ -43,6 +44,30 @@ def test_from_index_row_snapshot(tmp_path: pathlib.Path) -> None:
     assert obs.spacecraft_clock_start_count == SCLK_COUNT
     assert obs.spacecraft_clock_stop_count == '03496321:87:0:0'
     assert obs.window == [1, 0, 400, 392]
+
+
+@pytest.mark.parametrize(('name', 'expected'), EXPOSURE_SCLK.items())
+def test_from_index_exposure_sclk(tmp_path: pathlib.Path, name: str,
+                                  expected: str) -> None:
+    obs = list(GalileoSSI.from_index(write_volume(tmp_path)))[1]
+    assert obs.subfields[name] == expected
+
+
+@pytest.mark.parametrize('name', ['exposure_start_sclk', 'exposure_midtime_sclk',
+                                  'exposure_end_sclk'])
+def test_from_index_exposure_sclk_of_a_zero_exposure(tmp_path: pathlib.Path,
+                                                     name: str) -> None:
+    obs = list(GalileoSSI.from_index(write_volume(tmp_path)))[2]
+    assert obs.subfields[name] == '1/03479763:74:4:5'
+
+
+def test_from_index_exposure_sclk_follows_a_cadence_override(
+        tmp_path: pathlib.Path) -> None:
+    cadence = oops.cadence.SnapCadence(SCLK_END - 3., 4.)
+    obs = next(GalileoSSI.from_index(write_volume(tmp_path), cadence=cadence))
+    assert obs.exposure_start_sclk == '1/16777215:86:5:0'
+    assert obs.exposure_midtime_sclk == '1/16777215:89:5:0'
+    assert 'exposure_end_sclk' not in obs.subfields
 
 
 def test_from_index_filepath_is_relative(tmp_path: pathlib.Path) -> None:

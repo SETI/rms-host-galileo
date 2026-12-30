@@ -141,6 +141,10 @@ Its subfields are:
     The row's ``SPACECRAFT_CLOCK_STOP_COUNT``, as the supplement gives it, in the form
     ``RRRRRRRR:MM:S:T``.
 
+``exposure_start_sclk``, ``exposure_midtime_sclk``, and ``exposure_end_sclk``
+    The spacecraft clock at the start, middle, and end of the row's exposure, as for an
+    image (see :doc:`user_guide_metadata`).
+
 ``host``, ``instrument``, ``time_from_sclk``, ``window``, and ``full_fov``
     The same as for an image (see :doc:`user_guide_metadata`). ``time_from_sclk`` is
     True where the row's ``IMAGE_TIME`` is a placeholder.

@@ -5,11 +5,12 @@
 
 from typing import Any
 
+import cspyce
 import julian
 import numpy as np
 import oops
 import pytest
-from conftest import (RIM_SECONDS, SCLK_EPOCH, FakeSpice, FakeSpiceDB,
+from conftest import (RIM_SECONDS, SCLK_EPOCH, FakeSpice, FakeSpiceDB, fake_sce2s,
                       fake_scs2e)
 from oops.body import Body
 from pdsparser import Pds3Label
@@ -143,6 +144,67 @@ def test_tdb_from_sclk_rejects_invalid_counts(count: str) -> None:
                        match='invalid Galileo spacecraft clock count') as info:
         _Galileo.tdb_from_sclk(count)
     assert repr(count) in str(info.value)
+
+##########################################################################################
+# insert_exposure_sclk()
+##########################################################################################
+
+def clock_snapshot(tstart: float, texp: float) -> oops.observation.Snapshot:
+    """A Snapshot with the given exposure and the exposure clock subfields inserted."""
+
+    obs = oops.observation.Snapshot(('v', 'u'),
+                                    cadence=oops.cadence.SnapCadence(tstart, texp),
+                                    fov=oops.fov.FlatFOV((1.e-5, 1.e-5), (10, 10)),
+                                    path='SSB', frame='J2000')
+    _Galileo.insert_exposure_sclk(obs)
+    return obs
+
+
+@pytest.mark.parametrize(('name', 'expected'), [
+    ('exposure_start_sclk',   '1/00030612:00:0:0'),
+    ('exposure_midtime_sclk', '1/00030612:01:0:0'),
+    ('exposure_end_sclk',     '1/00030612:02:0:0'),
+])
+def test_insert_exposure_sclk_gives_the_clock_of_each_time(name: str,
+                                                           expected: str) -> None:
+    obs = clock_snapshot(fake_scs2e(-77, '30612:0:0:0'), 2 * RIM_SECONDS / 91)
+    assert obs.subfields[name] == expected
+
+
+def test_insert_exposure_sclk_leaves_out_a_time_the_clock_does_not_cover() -> None:
+    obs = clock_snapshot(SCLK_EPOCH - 1., 4.)
+    assert 'exposure_start_sclk' not in obs.subfields
+    assert obs.subfields['exposure_midtime_sclk'] == '1/00000000:01:5:0'
+    assert obs.subfields['exposure_end_sclk'] == '1/00000000:04:5:0'
+
+
+def test_insert_exposure_sclk_passes_plain_floats(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    times: list[Any] = []
+
+    def sce2s(sc: int, tdb: Any) -> str:
+        times.append(tdb)
+        return fake_sce2s(sc, tdb)
+
+    monkeypatch.setattr(cspyce, 'sce2s', sce2s)
+    clock_snapshot(np.float64(fake_scs2e(-77, '30612:0:0:0')), 2.)
+    assert [type(tdb) for tdb in times] == [float, float, float]
+
+
+def test_insert_exposure_sclk_loads_the_clock_kernel(fake_spicedb: FakeSpiceDB) -> None:
+    clock_snapshot(fake_scs2e(-77, '30612:0:0:0'), 2.)
+    assert fake_spicedb.named('furnish_inst') == _CLOCK_KERNEL
+
+
+def test_insert_exposure_sclk_without_a_clock_kernel(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    def sce2s(sc: int, tdb: float) -> str:
+        raise KeyError('SPICE(KERNELVARNOTFOUND) -- sce2s -- Kernel variable '
+                       'SCLK_DATA_TYPE_77 was not found in the kernel pool.')
+
+    monkeypatch.setattr(cspyce, 'sce2s', sce2s)
+    with pytest.raises(KeyError, match='KERNELVARNOTFOUND'):
+        clock_snapshot(fake_scs2e(-77, '30612:0:0:0'), 2.)
 
 ##########################################################################################
 # load_instruments()

@@ -277,6 +277,14 @@ class GalileoSSI(oops.Host):
               as its source writes it: a label writes both counts in the form
               "RRRRRRRR.MM"; a row of :meth:`from_index` has the index's start count in
               that form and the supplement's stop count in the form "RRRRRRRR:MM:S:T".
+            - `exposure_start_sclk`, `exposure_midtime_sclk`, and `exposure_end_sclk`, the
+              spacecraft clock at the start, middle, and end of the observation's
+              exposure, as built after any `cadence` or `timeshift` override, each the
+              text that ``cspyce.sce2s()`` gives for that time, unchanged and with its
+              partition. Each is left out if the clock kernel does not cover its time.
+              These subfields mark the exposure; the counts above do not necessarily,
+              because SPACECRAFT_CLOCK_START_COUNT names the frame in which the image was
+              read out.
             - `spice_kernels`, the basenames of the furnished SPICE kernels that apply to
               the observation: those that cover its time, those of the spacecraft and
               its camera, and those of the target of the mission phase, or of every
@@ -658,8 +666,9 @@ class GalileoSSI(oops.Host):
             ``len()`` or indexing wraps the call in ``list()``. Each observation has the
             subfields that :meth:`from_file` describes, except `data`, `label_dict`,
             `header_dict`, and the subfields that name files other than `filepath` and
-            `basename`. `dict` is the row, merged with its supplement row, with every
-            value as the table reader gives it, including its "_mask" entries.
+            `basename`; its exposure clock subfields follow the row's own exposure.
+            `dict` is the row, merged with its supplement row, with every value as the
+            table reader gives it, including its "_mask" entries.
             `filepath` is the row's VOLUME_ID and FILE_SPECIFICATION_NAME joined by a
             slash, as in "GO_0017/G1/GANYMEDE/C0349632100R.LBL", and `basename` is its
             last component. The exposure is centered on the row's IMAGE_TIME, or starts
@@ -913,6 +922,7 @@ class GalileoSSI(oops.Host):
         for (name, key) in _ITEM_SUBFIELDS:
             if key in dict_:
                 obs.insert_subfield(name, dict_[key])
+        _Galileo.insert_exposure_sclk(obs)
         obs.insert_subfield('window', window)
         obs.insert_subfield('full_fov', full_fov)
 

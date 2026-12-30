@@ -176,6 +176,9 @@ file has these subfields:
      - ``FILTER_NAME``, ``TARGET_NAME``, ``OBSERVATION_ID``,
        ``SPACECRAFT_CLOCK_START_COUNT``, and ``SPACECRAFT_CLOCK_STOP_COUNT`` from
        ``dict``, each present only if ``dict`` has the item.
+   * - ``exposure_start_sclk``, ``exposure_midtime_sclk``, ``exposure_end_sclk``
+     - The spacecraft clock at the start, middle, and end of the exposure, described
+       below.
    * - ``time_from_sclk``
      - True if no label read gives ``IMAGE_TIME``, so that the time comes from the
        spacecraft clock count (see :doc:`user_guide_geometry`).
@@ -220,3 +223,19 @@ mod-10 and mod-8 fields as well, but the merged row of an index keeps the index'
 ``SPACECRAFT_CLOCK_STOP_COUNT``, in the form of the source that gives it: ``RRRRRRRR.MM``
 in a PDS3 label, and ``RRRRRRRR:MM:S:T`` in the supplement of an index. The VICAR
 header does not give it, so an image file read alone has no such subfield.
+
+The spacecraft clock of the exposure
+====================================
+
+``exposure_start_sclk``, ``exposure_midtime_sclk``, and ``exposure_end_sclk`` hold the
+spacecraft clock at the start, middle, and end of the Snapshot's exposure. These
+subfields mark the exposure; the label's counts do not necessarily, because
+``SPACECRAFT_CLOCK_START_COUNT`` names the frame in which the image was read out, not the
+opening of the shutter.
+
+Each is the text that SPICE's ``sce2s`` routine gives for that time with the spacecraft
+clock kernel that the host loads, unchanged, partition included. The times are those of
+the Snapshot as built, so a ``cadence`` or ``timeshift`` override moves them with the
+exposure (see :doc:`user_guide_files`). A subfield is left out if the clock kernel does
+not cover its time; each of the three is decided on its own. An index row has the same
+three subfields, for its own exposure (see :doc:`user_guide_index`).

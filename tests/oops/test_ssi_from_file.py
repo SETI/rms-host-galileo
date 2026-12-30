@@ -12,7 +12,8 @@ import numpy as np
 import oops
 import pytest
 import vicar
-from conftest import (EXPOSURE_MS, IMAGE_TIME, SCLK_COUNT, SUMMED_PIXELS, fake_scs2e,
+from conftest import (EXPOSURE_MS, EXPOSURE_SCLK, IMAGE_TIME, RIM_SECONDS, SCLK_COUNT,
+                      SCLK_END, SCLK_STOP_COUNT, SUMMED_PIXELS, fake_scs2e,
                       image_array, write_pds3_label, write_product, write_text,
                       write_vicar_image)
 from pdsparser import Pds3Label
@@ -337,6 +338,59 @@ def test_image_file_without_a_time_starts_from_the_clock(tmp_path: pathlib.Path)
 
 def test_zero_exposure_loads(tmp_path: pathlib.Path) -> None:
     assert GalileoSSI.from_file(write_vicar_image(tmp_path, EXP=0.)).texp == 0.
+
+##########################################################################################
+# Exposure clock subfields
+##########################################################################################
+
+
+@pytest.mark.parametrize('writer', [write_product, write_vicar_image],
+                         ids=['label', 'image-file'])
+@pytest.mark.parametrize(('name', 'expected'), EXPOSURE_SCLK.items())
+def test_exposure_sclk(tmp_path: pathlib.Path, writer: Any, name: str,
+                       expected: str) -> None:
+    obs = GalileoSSI.from_file(writer(tmp_path))
+    assert obs.subfields[name] == expected
+
+
+@pytest.mark.parametrize(('name', 'expected'), [
+    ('exposure_start_sclk',   '1/00030612:00:0:0'),
+    ('exposure_midtime_sclk', '1/00030612:01:0:0'),
+    ('exposure_end_sclk',     '1/00030612:02:0:0'),
+])
+def test_exposure_sclk_follows_a_cadence_override(tmp_path: pathlib.Path, name: str,
+                                                  expected: str) -> None:
+    cadence = oops.cadence.SnapCadence(fake_scs2e(-77, '30612:0:0:0'),
+                                       2 * RIM_SECONDS / 91)
+    obs = GalileoSSI.from_file(write_product(tmp_path), cadence=cadence)
+    assert obs.subfields[name] == expected
+
+
+@pytest.mark.parametrize(('name', 'expected'), [
+    ('exposure_start_sclk',   '1/03479763:74:2:5'),
+    ('exposure_midtime_sclk', '1/03479763:74:4:5'),
+    ('exposure_end_sclk',     '1/03479763:74:6:4'),
+])
+def test_exposure_sclk_follows_a_timeshift(tmp_path: pathlib.Path, name: str,
+                                           expected: str) -> None:
+    obs = GalileoSSI.from_file(write_product(tmp_path), timeshift=(RIM_SECONDS, 'T'))
+    assert obs.subfields[name] == expected
+
+
+def test_exposure_sclk_leaves_out_a_time_the_clock_does_not_cover(
+        tmp_path: pathlib.Path) -> None:
+    cadence = oops.cadence.SnapCadence(SCLK_END - 3., 4.)
+    obs = GalileoSSI.from_file(write_product(tmp_path), cadence=cadence)
+    assert obs.exposure_start_sclk == '1/16777215:86:5:0'
+    assert obs.exposure_midtime_sclk == '1/16777215:89:5:0'
+    assert 'exposure_end_sclk' not in obs.subfields
+
+
+def test_exposure_sclk_leaves_the_label_counts_as_written(
+        tmp_path: pathlib.Path) -> None:
+    obs = GalileoSSI.from_file(write_product(tmp_path))
+    assert obs.spacecraft_clock_start_count == SCLK_COUNT
+    assert obs.spacecraft_clock_stop_count == SCLK_STOP_COUNT
 
 ##########################################################################################
 # Path subfields

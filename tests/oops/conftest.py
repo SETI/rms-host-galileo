@@ -40,6 +40,10 @@ SUMMED_PIXELS = 400
 SCLK_EPOCH = julian.tdb_from_iso('1989-10-18T00:00:00')
 RIM_SECONDS = 60.667
 
+# The end of the fake clock, after 2**24 RIM counts, and the mod-8 ticks of one count
+SCLK_END = SCLK_EPOCH + RIM_SECONDS * 2**24
+_TICKS_PER_RIM = 91 * 10 * 8
+
 _ISO_TIME = re.compile(r'\d{4}-\d{2}-\d{2}T[\d:.]+Z?')
 
 
@@ -71,6 +75,25 @@ def fake_scs2e(sc: int, count: str) -> float:
     assert sc == -77, f'unexpected spacecraft ID {sc}'
     (rim, mod91, mod10, mod8) = (int(field) for field in count.split(':'))
     return float(SCLK_EPOCH + RIM_SECONDS * (rim + (mod91 + (mod10 + mod8/8) / 10) / 91))
+
+
+def fake_sce2s(sc: int, tdb: float) -> str:
+    """The inverse of :func:`fake_scs2e`, to the nearest mod-8 tick, in partition 1.
+
+    It fails unless `sc` is the Galileo ID and `tdb` a plain float, and raises the
+    ValueError of SPICE for a time before :data:`SCLK_EPOCH` or from :data:`SCLK_END`.
+    """
+
+    assert sc == -77, f'unexpected spacecraft ID {sc}'
+    assert type(tdb) is float, f'time is not a plain float: {tdb!r}'
+    if not SCLK_EPOCH <= tdb < SCLK_END:
+        raise ValueError('SPICE(VALUEOUTOFRANGE) -- sce2s -- the time is outside the '
+                         'clock partitions')
+    ticks = round((tdb - SCLK_EPOCH) / RIM_SECONDS * _TICKS_PER_RIM)
+    (rim, ticks) = divmod(ticks, _TICKS_PER_RIM)
+    (mod91, ticks) = divmod(ticks, 80)
+    (mod10, mod8) = divmod(ticks, 8)
+    return f'1/{rim:08d}:{mod91:02d}:{mod10}:{mod8}'
 
 
 def ik_dict() -> dict[str, Any]:
@@ -197,11 +220,12 @@ def fake_spicedb(monkeypatch: pytest.MonkeyPatch) -> FakeSpiceDB:
 def fake_spice(monkeypatch: pytest.MonkeyPatch) -> FakeSpice:
     """Keep SPICE kernels out of every test and isolate the oops registries.
 
-    Kernel-reading calls are replaced: time conversion uses julian, the clock conversion
-    uses :func:`fake_scs2e`, the instrument kernel pool holds the SSI values, a SpicePath
-    becomes a FixedPath at the origin, and a SpiceType1Frame becomes an identity Cmatrix
-    on J2000. The Path and Frame registries, caches, and waypoint and wayframe pools are
-    copied so that paths and frames made by one test never reach another.
+    Kernel-reading calls are replaced: time conversion uses julian, the clock conversions
+    use :func:`fake_scs2e` and :func:`fake_sce2s`, the instrument kernel pool holds the
+    SSI values, a SpicePath becomes a FixedPath at the origin, and a SpiceType1Frame
+    becomes an identity Cmatrix on J2000. The Path and Frame registries, caches, and
+    waypoint and wayframe pools are copied so that paths and frames made by one test
+    never reach another.
     """
 
     fake = FakeSpice()
@@ -227,6 +251,7 @@ def fake_spice(monkeypatch: pytest.MonkeyPatch) -> FakeSpice:
 
     monkeypatch.setattr(cspyce, 'str2et', julian.tdb_from_iso)
     monkeypatch.setattr(cspyce, 'scs2e', fake_scs2e)
+    monkeypatch.setattr(cspyce, 'sce2s', fake_sce2s)
     monkeypatch.setattr(cspyce, 'gdpool', gdpool)
     monkeypatch.setattr(oops.spice, 'load_leap_seconds', load_leap_seconds)
     monkeypatch.setattr(oops.Body, 'define_solar_system',
@@ -301,6 +326,14 @@ IMAGE_TIME = '1996-06-26T08:46:04.890Z'
 SCLK_COUNT = '03496321.00'
 SCLK_STOP_COUNT = '03496321.87'
 EXPOSURE_MS = 262.5
+
+# The fake clock at the start, middle and end of the exposure of the test product, which
+# is centered on IMAGE_TIME
+EXPOSURE_SCLK = {
+    'exposure_start_sclk'  : '1/03479762:74:2:5',
+    'exposure_midtime_sclk': '1/03479762:74:4:5',
+    'exposure_end_sclk'    : '1/03479762:74:6:4',
+}
 
 # The label of GO_0017/G1/GANYMEDE/C0349632100R, reduced to the keywords the host reads
 _LABEL = {
