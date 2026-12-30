@@ -211,6 +211,40 @@ class _Galileo:
         return cspyce.scs2e(_Galileo.SPACECRAFT_ID,
                             ':'.join(str(int(field)) for field in fields))
 
+    @staticmethod
+    def insert_exposure_sclk(obs):
+        """Insert the spacecraft clock readings of an observation's exposure.
+
+        The subfields `exposure_start_sclk`, `exposure_midtime_sclk` and
+        `exposure_end_sclk` are the spacecraft clock at ``obs.time[0]``, ``obs.midtime``
+        and ``obs.time[1]``, the start, the middle and the end of the observation as
+        built, after any `cadence` or `timeshift` override. Each is the text that
+        ``cspyce.sce2s`` gives for its time with the Galileo spacecraft clock, -77,
+        partition included, such as "1/03497521:54:6:4". A subfield is left out when the
+        clock kernel does not cover its time, which ``cspyce.sce2s`` reports as
+        SPICE(VALUEOUTOFRANGE); each of the three is decided on its own.
+
+        Parameters:
+            obs (oops.Observation): The observation, which is given the subfields.
+
+        Raises:
+            KeyError | RuntimeError: If no spacecraft clock kernel is furnished; the
+                type depends on the error action of cspyce.
+        """
+
+        for (name, tdb) in (('exposure_start_sclk'  , obs.time[0]),
+                            ('exposure_midtime_sclk', obs.midtime),
+                            ('exposure_end_sclk'    , obs.time[1])):
+            # cspyce raises ValueError or RuntimeError, depending on its error action;
+            # only SPICE(VALUEOUTOFRANGE), a time outside every partition, is skipped
+            try:
+                sclk = cspyce.sce2s(_Galileo.SPACECRAFT_ID, float(tdb))
+            except (ValueError, RuntimeError) as err:
+                if 'SPICE(VALUEOUTOFRANGE)' not in str(err):
+                    raise
+                continue
+            obs.insert_subfield(name, sclk)
+
     ######################################################################################
     # Routines for managing the loading other kernels
     ######################################################################################

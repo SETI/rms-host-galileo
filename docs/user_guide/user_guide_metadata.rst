@@ -176,6 +176,8 @@ file has these subfields:
      - ``FILTER_NAME``, ``TARGET_NAME``, ``OBSERVATION_ID``,
        ``SPACECRAFT_CLOCK_START_COUNT``, and ``SPACECRAFT_CLOCK_STOP_COUNT`` from
        ``dict``, each present only if ``dict`` has the item.
+   * - ``exposure_start_sclk``, ``exposure_midtime_sclk``, ``exposure_end_sclk``
+     - The spacecraft clock at the observation's start, middle, and end, described below.
    * - ``time_from_sclk``
      - True if no label read gives ``IMAGE_TIME``, so that the time comes from the
        spacecraft clock count (see :doc:`user_guide_geometry`).
@@ -220,3 +222,26 @@ mod-10 and mod-8 fields as well, but the merged row of an index keeps the index'
 ``SPACECRAFT_CLOCK_STOP_COUNT``, in the form of the source that gives it: ``RRRRRRRR.MM``
 in a PDS3 label, and ``RRRRRRRR:MM:S:T`` in the supplement of an index. The VICAR
 header does not give it, so an image file read alone has no such subfield.
+
+The spacecraft clock of the exposure
+====================================
+
+``exposure_start_sclk``, ``exposure_midtime_sclk``, and ``exposure_end_sclk`` are the
+spacecraft clock at the observation's start, middle, and end, at its times as built, from
+its :attr:`~oops.Observation.time` and :attr:`~oops.Observation.midtime`, after any
+``cadence`` or ``timeshift`` override. For the Snapshot of an image these are the start,
+the middle, and the end of its one exposure. Each is the text that cspyce's ``sce2s``
+gives for that time in seconds TDB with the Galileo spacecraft clock, -77, unchanged and
+with its partition, such as ``1/03497521:54:6:4``. These three, not the label's counts,
+mark the exposure. The label's counts do not necessarily mark it, because
+``SPACECRAFT_CLOCK_START_COUNT`` names the frame in which the image was read out, not the
+opening of the shutter.
+
+A subfield is absent when the clock kernel does not cover its time, that is, when the
+time falls outside every partition of the clock, and each of the three is decided on its
+own. If no clock kernel is furnished, building the observation raises SPICE's
+``KERNELVARNOTFOUND`` error: a :exc:`KeyError` under cspyce's default error action, or a
+:exc:`RuntimeError` under its ``RUNTIME`` action. An observation from an index row has
+the same three subfields, for its own exposure (see :doc:`user_guide_index`). These
+subfields are optional for a caller: the host of a mission without a spacecraft clock
+gives none of them.

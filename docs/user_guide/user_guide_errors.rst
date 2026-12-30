@@ -51,6 +51,11 @@ Reading an image file
     ``pds3_options`` holds an option that the parser does not accept; or the parser
     cannot convert a value in the label.
 
+:exc:`KeyError`
+    No spacecraft clock kernel is furnished, so that the clock readings of the
+    observation cannot be found (see :doc:`user_guide_metadata`). Under cspyce's
+    ``RUNTIME`` error action this error is a :exc:`RuntimeError` instead.
+
 :exc:`TypeError`
     A keyword argument is not one that the method accepts.
 
@@ -102,7 +107,9 @@ the rows before it, and ends there:
 
 :exc:`KeyError`
     A row's ``TELEMETRY_FORMAT_ID`` is not one of SSI's, or the row lacks a column that
-    the Snapshot needs or a column that ``filter`` names.
+    the Snapshot needs or a column that ``filter`` names, or no spacecraft clock kernel is
+    furnished. Under cspyce's ``RUNTIME`` error action the missing clock kernel is a
+    :exc:`RuntimeError` instead.
 
 :exc:`FileNotFoundError`
     A table file does not exist, which the iteration finds when it starts.
