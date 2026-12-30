@@ -131,10 +131,11 @@ and keep them in step with rms-host-cassini. The rules' references to the two pu
   subfields, inserts `exposure_start_sclk`, `exposure_midtime_sclk` and
   `exposure_end_sclk`: the exact text of `cspyce.sce2s(-77, t)` for `obs.time[0]`,
   `obs.midtime` and `obs.time[1]`, so they follow the `cadence` and `timeshift`
-  overrides. A subfield whose time the clock kernel does not cover (sce2s raises
-  `ValueError`) is left out, each on its own; the `KeyError` of a missing clock kernel
-  propagates. `spacecraft_clock_start_count` and `spacecraft_clock_stop_count` stay the
-  labels' text.
+  overrides. A subfield whose time the clock kernel does not cover (sce2s reports
+  `SPICE(VALUEOUTOFRANGE)`, as `ValueError` or `RuntimeError` depending on cspyce's error
+  action) is left out, each on its own. Every other clock error propagates, such as a
+  missing clock kernel (`KeyError`, or `RuntimeError` under the RUNTIME action).
+  `spacecraft_clock_start_count` and `spacecraft_clock_stop_count` stay the labels' text.
 - The file subfields come from `oops.Host._set_path_attributes()`, called after `data` is
   inserted. The standard overrides go through `oops.Host._apply_overrides()`, passed to
   `_make_snapshot()` as one `overrides` dict, and `select` through
