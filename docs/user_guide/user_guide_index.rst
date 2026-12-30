@@ -142,8 +142,8 @@ Its subfields are:
     ``RRRRRRRR:MM:S:T``.
 
 ``exposure_start_sclk``, ``exposure_midtime_sclk``, and ``exposure_end_sclk``
-    The spacecraft clock at the start, middle, and end of the row's exposure, as for an
-    image (see :doc:`user_guide_metadata`).
+    The spacecraft clock at the start, the middle, and the end of the row's own
+    exposure, as for a file (see :doc:`user_guide_metadata`).
 
 ``host``, ``instrument``, ``time_from_sclk``, ``window``, and ``full_fov``
     The same as for an image (see :doc:`user_guide_metadata`). ``time_from_sclk`` is

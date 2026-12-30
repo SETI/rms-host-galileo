@@ -216,28 +216,25 @@ class _Galileo:
         """Insert the spacecraft clock readings of an observation's exposure.
 
         The subfields `exposure_start_sclk`, `exposure_midtime_sclk` and
-        `exposure_end_sclk` are the clock at ``obs.time[0]``, ``obs.midtime`` and
-        ``obs.time[1]``, each the text that ``cspyce.sce2s()`` gives for that time in
-        seconds TDB, unchanged, with its partition. The times are those of the
-        observation as built, so they follow any cadence or time shift override.
-        A subfield is left out if the clock kernel does not cover its time, which is
-        decided for each of the three on its own. The kernels needed are furnished
-        through :meth:`load_sclk` if they are not yet loaded.
+        `exposure_end_sclk` are the spacecraft clock at ``obs.time[0]``, ``obs.midtime``
+        and ``obs.time[1]``, the start, the middle and the end of the observation's
+        exposure as built, after any `cadence` or `timeshift` override. Each is the text
+        that ``cspyce.sce2s`` gives for its time with the Galileo spacecraft clock, -77,
+        partition included, such as "1/03497521:54:6:4". A subfield is left out when the
+        clock kernel does not cover its time, which ``cspyce.sce2s`` reports as
+        SPICE(VALUEOUTOFRANGE); each of the three is decided on its own.
 
         Parameters:
-            obs (Observation): The observation, which is given the subfields.
+            obs (oops.Observation): The observation, which is given the subfields.
 
         Raises:
-            KeyError | RuntimeError: If no clock kernel for the spacecraft is
-                furnished; the type depends on the error action of cspyce.
+            KeyError | RuntimeError: If no spacecraft clock kernel is furnished; the
+                type depends on the error action of cspyce.
         """
 
-        _Galileo.load_sclk()
-
-        times = (('exposure_start_sclk'  , obs.time[0]),
-                 ('exposure_midtime_sclk', obs.midtime),
-                 ('exposure_end_sclk'    , obs.time[1]))
-        for (name, tdb) in times:
+        for (name, tdb) in (('exposure_start_sclk'  , obs.time[0]),
+                            ('exposure_midtime_sclk', obs.midtime),
+                            ('exposure_end_sclk'    , obs.time[1])):
             # cspyce raises ValueError or RuntimeError, depending on its error action;
             # only SPICE(VALUEOUTOFRANGE), a time outside every partition, is skipped
             try:

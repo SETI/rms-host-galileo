@@ -177,8 +177,8 @@ file has these subfields:
        ``SPACECRAFT_CLOCK_START_COUNT``, and ``SPACECRAFT_CLOCK_STOP_COUNT`` from
        ``dict``, each present only if ``dict`` has the item.
    * - ``exposure_start_sclk``, ``exposure_midtime_sclk``, ``exposure_end_sclk``
-     - The spacecraft clock at the start, middle, and end of the exposure, described
-       below.
+     - The spacecraft clock at the start, the middle, and the end of the exposure,
+       described below.
    * - ``time_from_sclk``
      - True if no label read gives ``IMAGE_TIME``, so that the time comes from the
        spacecraft clock count (see :doc:`user_guide_geometry`).
@@ -227,15 +227,20 @@ header does not give it, so an image file read alone has no such subfield.
 The spacecraft clock of the exposure
 ====================================
 
-``exposure_start_sclk``, ``exposure_midtime_sclk``, and ``exposure_end_sclk`` hold the
-spacecraft clock at the start, middle, and end of the Snapshot's exposure. These
-subfields mark the exposure; the label's counts do not necessarily, because
-``SPACECRAFT_CLOCK_START_COUNT`` names the frame in which the image was read out, not the
-opening of the shutter.
+``exposure_start_sclk``, ``exposure_midtime_sclk``, and ``exposure_end_sclk`` are the
+spacecraft clock at the start, the middle, and the end of the observation's exposure, at
+its times as built, after any ``cadence`` or ``timeshift`` override. Each is the text
+that cspyce's ``sce2s`` gives for that time in seconds TDB with the Galileo spacecraft
+clock, -77, unchanged and with its partition, such as ``1/03497521:54:6:4``. These three,
+not the label's counts, mark the exposure. The label's counts do not necessarily mark it,
+because ``SPACECRAFT_CLOCK_START_COUNT`` names the frame in which the image was read out,
+not the opening of the shutter.
 
-Each is the text that SPICE's ``sce2s`` routine gives for that time with the spacecraft
-clock kernel that the host loads, unchanged, partition included. The times are those of
-the Snapshot as built, so a ``cadence`` or ``timeshift`` override moves them with the
-exposure (see :doc:`user_guide_files`). A subfield is left out if the clock kernel does
-not cover its time; each of the three is decided on its own. An index row has the same
-three subfields, for its own exposure (see :doc:`user_guide_index`).
+A subfield is absent when the clock kernel does not cover its time, that is, when the
+time falls outside every partition of the clock, and each of the three is decided on its
+own. If no clock kernel is furnished, building the observation raises SPICE's
+``KERNELVARNOTFOUND`` error: a :exc:`KeyError` under cspyce's default error action, or a
+:exc:`RuntimeError` under its ``RUNTIME`` action. An observation from an index row has
+the same three subfields, for its own exposure (see :doc:`user_guide_index`). These
+subfields are optional for a caller: the host of a mission without a spacecraft clock
+gives none of them.

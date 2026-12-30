@@ -191,11 +191,6 @@ def test_insert_exposure_sclk_passes_plain_floats(
     assert [type(tdb) for tdb in times] == [float, float, float]
 
 
-def test_insert_exposure_sclk_loads_the_clock_kernel(fake_spicedb: FakeSpiceDB) -> None:
-    clock_snapshot(fake_scs2e(-77, '30612:0:0:0'), 2.)
-    assert fake_spicedb.named('furnish_inst') == _CLOCK_KERNEL
-
-
 def test_insert_exposure_sclk_without_a_clock_kernel(
         monkeypatch: pytest.MonkeyPatch) -> None:
     def sce2s(sc: int, tdb: float) -> str:
