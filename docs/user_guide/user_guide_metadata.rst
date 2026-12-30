@@ -177,8 +177,7 @@ file has these subfields:
        ``SPACECRAFT_CLOCK_START_COUNT``, and ``SPACECRAFT_CLOCK_STOP_COUNT`` from
        ``dict``, each present only if ``dict`` has the item.
    * - ``exposure_start_sclk``, ``exposure_midtime_sclk``, ``exposure_end_sclk``
-     - The spacecraft clock at the start, the middle, and the end of the exposure,
-       described below.
+     - The spacecraft clock at the observation's start, middle, and end, described below.
    * - ``time_from_sclk``
      - True if no label read gives ``IMAGE_TIME``, so that the time comes from the
        spacecraft clock count (see :doc:`user_guide_geometry`).
@@ -228,13 +227,15 @@ The spacecraft clock of the exposure
 ====================================
 
 ``exposure_start_sclk``, ``exposure_midtime_sclk``, and ``exposure_end_sclk`` are the
-spacecraft clock at the start, the middle, and the end of the observation's exposure, at
-its times as built, after any ``cadence`` or ``timeshift`` override. Each is the text
-that cspyce's ``sce2s`` gives for that time in seconds TDB with the Galileo spacecraft
-clock, -77, unchanged and with its partition, such as ``1/03497521:54:6:4``. These three,
-not the label's counts, mark the exposure. The label's counts do not necessarily mark it,
-because ``SPACECRAFT_CLOCK_START_COUNT`` names the frame in which the image was read out,
-not the opening of the shutter.
+spacecraft clock at the observation's start, middle, and end, at its times as built, from
+its :attr:`~oops.Observation.time` and :attr:`~oops.Observation.midtime`, after any
+``cadence`` or ``timeshift`` override. For the Snapshot of an image these are the start,
+the middle, and the end of its one exposure. Each is the text that cspyce's ``sce2s``
+gives for that time in seconds TDB with the Galileo spacecraft clock, -77, unchanged and
+with its partition, such as ``1/03497521:54:6:4``. These three, not the label's counts,
+mark the exposure. The label's counts do not necessarily mark it, because
+``SPACECRAFT_CLOCK_START_COUNT`` names the frame in which the image was read out, not the
+opening of the shutter.
 
 A subfield is absent when the clock kernel does not cover its time, that is, when the
 time falls outside every partition of the clock, and each of the three is decided on its

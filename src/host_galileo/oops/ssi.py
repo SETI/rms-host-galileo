@@ -278,11 +278,11 @@ class GalileoSSI(oops.Host):
               "RRRRRRRR.MM"; a row of :meth:`from_index` has the index's start count in
               that form and the supplement's stop count in the form "RRRRRRRR:MM:S:T".
             - `exposure_start_sclk`, `exposure_midtime_sclk` and `exposure_end_sclk`: the
-              spacecraft clock at the start, the middle and the end of the observation's
-              exposure, after any `cadence` or `timeshift` override, as the text that
-              ``cspyce.sce2s`` gives for each time, partition included, such as
-              "1/03497521:54:6:4". Each is absent when the clock kernel does not cover its
-              time. These, not the label's counts, mark the exposure.
+              spacecraft clock at the observation's start, middle and end, its times
+              `time[0]`, `midtime` and `time[1]`, after any `cadence` or `timeshift`
+              override, as the text that ``cspyce.sce2s`` gives for each time, partition
+              included, such as "1/03497521:54:6:4". Each is absent when the clock kernel
+              does not cover its time. These, not the label's counts, mark the exposure.
             - `spice_kernels`, the basenames of the furnished SPICE kernels that apply to
               the observation: those that cover its time, those of the spacecraft and
               its camera, and those of the target of the mission phase, or of every
@@ -660,22 +660,21 @@ class GalileoSSI(oops.Host):
                 be specified.
 
         Returns:
-            collections.abc.Iterator[Snapshot | tuple[Snapshot, ...]]: One observation
-            for every row of the index that passes `filter`, in index order, including
-            any row with a zero exposure, which has a zero `texp`. A caller that needs
-            ``len()`` or indexing wraps the call in ``list()``. Each observation has the
-            subfields that :meth:`from_file` describes, except `data`, `label_dict`,
-            `header_dict`, and the subfields that name files other than `filepath` and
-            `basename`. `exposure_start_sclk`, `exposure_midtime_sclk` and
-            `exposure_end_sclk` come from the observation's own exposure, as in
-            :meth:`from_file`. `dict` is the row, merged with its supplement row, with
-            every value as the table reader gives it, including its "_mask" entries.
-            `filepath` is the row's VOLUME_ID and FILE_SPECIFICATION_NAME joined by a
-            slash, as in "GO_0017/G1/GANYMEDE/C0349632100R.LBL", and `basename` is its
-            last component. The exposure is centered on the row's IMAGE_TIME, or starts
-            at the time :meth:`tstart_from_sclk` gives if IMAGE_TIME is a PDS3 null text
-            such as UNK. A CUT_OUT_WINDOW of -1, -1, -1, -1 means that the image has no
-            cutout window.
+            collections.abc.Iterator[Snapshot | tuple[Snapshot, ...]]: One observation for
+            every row of the index that passes `filter`, in index order, including any row
+            with a zero exposure, which has a zero `texp`. A caller that needs ``len()``
+            or indexing wraps the call in ``list()``. Each observation has the subfields
+            that :meth:`from_file` describes, except `data`, `label_dict`, `header_dict`,
+            and the subfields that name files other than `filepath` and `basename`.
+            `exposure_start_sclk`, `exposure_midtime_sclk` and `exposure_end_sclk` come
+            from the observation's own times, as in :meth:`from_file`. `dict` is the row,
+            merged with its supplement row, with every value as the table reader gives it,
+            including its "_mask" entries. `filepath` is the row's VOLUME_ID and
+            FILE_SPECIFICATION_NAME joined by a slash, as in
+            "GO_0017/G1/GANYMEDE/C0349632100R.LBL", and `basename` is its last component.
+            The exposure is centered on the row's IMAGE_TIME, or starts at the time
+            :meth:`tstart_from_sclk` gives if IMAGE_TIME is a PDS3 null text such as UNK.
+            A CUT_OUT_WINDOW of -1, -1, -1, -1 means that the image has no cutout window.
 
         Raises:
             TypeError: At call time, if a keyword argument is not one of those listed.
